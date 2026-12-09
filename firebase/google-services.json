@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "770638181591-1n9lh9ma622fvr4hu3dvig2p67cr8d7n.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "kr.cosmind.app",
+            "certificate_hash": "ab15c01192f3aa8ab75ddac68fa6f94077307e65"
+          }
+        },
+        {
           "client_id": "770638181591-1jq24p969khas1gpjo1r2eet69r5pbre.apps.googleusercontent.com",
           "client_type": 3
         }
