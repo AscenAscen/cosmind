@@ -72,6 +72,32 @@
 
 ---
 
+## 3단계: 로그인과 동기화 (Firebase)
+
+구글로 로그인하면 폰·컴퓨터·홈 화면 앱이 같은 은하를 보여 줘요. 별은 Firebase(구글의 서버)에 하나씩 저장되고, **로그인한 본인만** 읽고 쓸 수 있게 막혀 있어요(`firestore.rules`).
+
+### 한 번만 하는 설정 (Firebase 콘솔)
+
+1. **console.firebase.google.com** → 프로젝트 만들기 → 이름 `cosmind` (Google 애널리틱스는 꺼도 돼요)
+2. **Authentication**(인증) → 시작하기 → 로그인 방법에서 **Google** 사용 설정 → 지원 이메일 고르고 저장
+3. Authentication → **설정 → 승인된 도메인** → 도메인 추가: `ascenascen.github.io`
+4. **Firestore Database** → 데이터베이스 만들기 → 위치 `asia-northeast3 (서울)` → **프로덕션 모드**
+5. Firestore → **규칙** 탭 → 내용을 모두 지우고 `firestore.rules` 내용을 붙여넣기 → **게시**
+6. 프로젝트 설정(톱니) → 내 앱 → **웹 앱(</>)** 추가 → 이름 `cosmind-web` → 나오는 `firebaseConfig` 값 6개를 `www/firebase-config.js`의 빈칸에 옮겨 적기
+7. 프로젝트 설정 → 내 앱 → **Android 앱** 추가
+   - 패키지 이름: `kr.cosmind.app`
+   - 디버그 서명 인증서 SHA-1: `AB:15:C0:11:92:F3:AA:8A:B7:5D:DA:C6:8F:A6:F9:40:77:30:7E:65`
+   - `google-services.json` 내려받기 → 저장소의 `firebase` 폴더에 올리기
+
+### 알아 두기
+
+- `keystore/cosmind-debug.keystore`는 시험용 앱에 항상 같은 서명을 하려고 넣은 키예요. 구글 로그인이 이 서명(SHA-1)으로 앱을 알아봐요. 시험용이라 공개돼도 괜찮지만, **플레이스토어 정식 출시 때는 별도 키를 따로 만들어 비밀로** 써요.
+- 여러 기기에서 같은 별을 동시에 고치면 **나중에 고친 쪽**이 남아요.
+- 인터넷이 없을 때 고친 것은 연결되면 자동으로 올라가요.
+- Claude 안에서 여는 Cosmind 페이지에서는 동기화가 안 돼요. 앱이나 GitHub Pages 주소에서 써 주세요.
+
+---
+
 ### 개발자용 참고
 
 - 구성: Capacitor 9, 웹 화면 `www/`, 휴대폰 기능 연결 `src/native.js` → `npm run build:native`로 `www/native.js` 생성

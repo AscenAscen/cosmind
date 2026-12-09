@@ -14,6 +14,8 @@
 <meta name="apple-mobile-web-app-title" content="Cosmind">
 <style>@font-face{font-family:'Space Grotesk';font-weight:500;font-style:normal;font-display:swap;src:url(fonts/space-grotesk-latin-500-normal.woff2) format('woff2')}</style>
 <script src="native.js"></script>
+<script src="firebase-config.js"></script>
+<script src="cloud.js" defer></script>
 <style>
 /* VOICE: 고요한 밤하늘, 내 생각을 심는 개인 공간
    IDEA: 별을 하나씩 심어 키우는 성도(星圖)
@@ -31,6 +33,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .btn:hover:not(:disabled){background:rgba(255,255,255,.16)}.btn:disabled{opacity:.35;cursor:default}
 .btn.pri{background:var(--ink);color:#070912}.btn.pri:hover{background:#fff}
 .btn.on{background:rgba(157,189,255,.22);color:#dfe8ff}
+#sync{width:8px;height:8px;border-radius:50%;background:#7ef0d4;margin-left:6px;flex:none}#sync[data-s=sync]{background:#FFC98A;animation:blink 1s infinite}#sync[data-s=offline]{background:#8B93AD}#sync[data-s=error]{background:#ff8080}@keyframes blink{50%{opacity:.3}}body.stealth #sync{display:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -63,7 +66,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #toast.on{display:flex}
 </style>
 <header id="top">
-  <div class="brand glass" id="brand" tabindex="0" role="button" aria-label="Cosmind"><svg viewBox="0 0 100 100" width="32" height="32" aria-hidden="true"><circle cx="29.2" cy="51.8" r="5.6" fill="#F4F6FB"/><circle cx="44.0" cy="41.6" r="5.4" fill="#F4F6FB"/><circle cx="62.1" cy="42.7" r="5.1" fill="#F4F6FB"/><circle cx="75.8" cy="54.5" r="4.9" fill="#F4F6FB"/><circle cx="78.7" cy="72.3" r="4.6" fill="#FFC98A"/><circle cx="69.5" cy="87.8" r="4.4" fill="#F4F6FB"/><circle cx="52.8" cy="95.1" r="4.1" fill="#F4F6FB"/><circle cx="34.8" cy="92.3" r="3.9" fill="#9DBDFF"/><circle cx="21.2" cy="80.4" r="3.7" fill="#F4F6FB"/><circle cx="16.5" cy="62.9" r="3.4" fill="#F4F6FB"/><circle cx="18.4" cy="44.7" r="3.2" fill="#F4F6FB"/><circle cx="27.4" cy="28.7" r="2.9" fill="#FFC98A"/><circle cx="41.8" cy="17.3" r="2.7" fill="#F4F6FB"/><circle cx="58.9" cy="11.1" r="2.4" fill="#F4F6FB"/><circle cx="77.3" cy="10.0" r="2.2" fill="#F4F6FB"/><circle cx="50" cy="66" r="9" fill="#F4F6FB"/></svg><b>cosmind</b><small id="count"></small></div>
+  <div class="brand glass" id="brand" tabindex="0" role="button" aria-label="Cosmind"><svg viewBox="0 0 100 100" width="32" height="32" aria-hidden="true"><circle cx="29.2" cy="51.8" r="5.6" fill="#F4F6FB"/><circle cx="44.0" cy="41.6" r="5.4" fill="#F4F6FB"/><circle cx="62.1" cy="42.7" r="5.1" fill="#F4F6FB"/><circle cx="75.8" cy="54.5" r="4.9" fill="#F4F6FB"/><circle cx="78.7" cy="72.3" r="4.6" fill="#FFC98A"/><circle cx="69.5" cy="87.8" r="4.4" fill="#F4F6FB"/><circle cx="52.8" cy="95.1" r="4.1" fill="#F4F6FB"/><circle cx="34.8" cy="92.3" r="3.9" fill="#9DBDFF"/><circle cx="21.2" cy="80.4" r="3.7" fill="#F4F6FB"/><circle cx="16.5" cy="62.9" r="3.4" fill="#F4F6FB"/><circle cx="18.4" cy="44.7" r="3.2" fill="#F4F6FB"/><circle cx="27.4" cy="28.7" r="2.9" fill="#FFC98A"/><circle cx="41.8" cy="17.3" r="2.7" fill="#F4F6FB"/><circle cx="58.9" cy="11.1" r="2.4" fill="#F4F6FB"/><circle cx="77.3" cy="10.0" r="2.2" fill="#F4F6FB"/><circle cx="50" cy="66" r="9" fill="#F4F6FB"/></svg><b>cosmind</b><small id="count"></small><i id="sync" hidden aria-hidden="true"></i></div>
   <div class="acts glass">
     <button class="btn" id="undo" title="되돌리기 (Ctrl+Z)" aria-label="되돌리기">↶<span class="lbl"> 되돌리기</span></button>
     <button class="btn" id="redo" title="다시하기 (Ctrl+Y)" aria-label="다시하기">↷</button>
@@ -174,6 +177,9 @@ input[type=checkbox]{width:18px;height:18px;accent-color:#cfe0ff}
     <label>잠금 번호 (선택, 숫자 4~8자리)<input id="pinSet" type="password" inputmode="numeric" maxlength="8" style="font:16px inherit;background:rgba(255,255,255,.06);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px"></label>
     <div class="two"><button class="btn" id="pinSave" type="button">번호 정하기</button><button class="btn" id="pinClear" type="button">번호 없애기</button></div>
     <p class="note">잠금 번호는 옆 사람이 화면을 보는 걸 막는 용도예요. 이 기기를 직접 뒤지는 것까지 막지는 못해요.</p>
+    <p class="mmh">계정·동기화</p>
+    <p class="note"><span id="acct">로그인 안 됨</span> · <span id="syncMsg">준비 중…</span></p>
+    <div class="two"><button class="btn pri" id="signIn" type="button" hidden>구글로 로그인</button><button class="btn" id="syncNow" type="button" hidden>지금 맞추기</button><button class="btn" id="signOut" type="button" hidden>로그아웃</button></div>
     <p class="mmh">내 은하 보관</p>
     <p class="note">별은 이 브라우저에 자동 저장돼요. 다른 기기로 옮길 땐 내보내기 → 불러오기를 쓰세요.</p>
     <div class="two"><button class="btn" id="exp" type="button">내보내기(복사)</button><button class="btn" id="clear" type="button">새로 시작</button></div>
@@ -382,10 +388,11 @@ function clean(o){
   const stars=(Array.isArray(o.stars)?o.stars:[]).filter(s=>s&&typeof s.id==='string').map(s=>({
     id:s.id.slice(0,40),text:String(s.text??'').slice(0,80)||'이름 없는 별',memo:String(s.memo??'').slice(0,4000),
     kind:KC[s.kind]?s.kind:'thought',mag:[1,2,3].includes(s.mag)?s.mag:2,
-    x:Math.max(-1.2,Math.min(1.2,+s.x||0)),y:Math.max(-1.2,Math.min(1.2,+s.y||0)),t:+s.t||Date.now()}));
+    x:Math.max(-1.2,Math.min(1.2,+s.x||0)),y:Math.max(-1.2,Math.min(1.2,+s.y||0)),t:+s.t||Date.now(),u:+s.u||+s.t||Date.now()}));
   const ids=new Set(stars.map(s=>s.id));
   const links=(Array.isArray(o.links)?o.links:[]).filter(l=>Array.isArray(l)&&ids.has(l[0])&&ids.has(l[1])&&l[0]!==l[1]).map(l=>[l[0],l[1]]);
-  return{center:String(o.center??'생각정리').slice(0,40)||'생각정리',stars,links};
+  const gone={};if(o.gone&&typeof o.gone==='object')for(const k of Object.keys(o.gone))if(!ids.has(k)&&+o.gone[k]>0)gone[k.slice(0,40)]=+o.gone[k];
+  return{center:String(o.center??'생각정리').slice(0,40)||'생각정리',stars,links,gone,mu:+o.mu||0};
 }
 function fromOld(nodes){ // 예전 가지형 마인드맵 → 별
   if(!Array.isArray(nodes)||!nodes.find(n=>n&&n.id==='root'))return null;
@@ -409,7 +416,21 @@ if(!data){try{data=fromOld(JSON.parse(localStorage.getItem(OLD)||'null'));if(dat
 if(!data)data={center:'생각정리',stars:[],links:[]};
 const born=new Map(); // 막 태어난 별의 시각 (저장 안 함)
 const find=id=>data.stars.find(s=>s.id===id);
-function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
+// 바뀐 별에 '마지막 수정 시각'을 찍어 두면, 여러 기기 중 더 최근 것을 남길 수 있어요
+if(!data.gone)data.gone={};if(!data.mu)data.mu=0;
+const sigOf=s=>JSON.stringify([s.text,s.memo,s.kind,s.mag,Math.round(s.x*1e4),Math.round(s.y*1e4),s.t]);
+let sigs=new Map(),metaSig='';
+function resetSigs(){sigs=new Map(data.stars.map(s=>[s.id,sigOf(s)]));metaSig=JSON.stringify([data.center,data.links])}
+resetSigs();
+function stamp(){
+  const now=Date.now(),seen=new Set();if(!data.gone)data.gone={};
+  for(const s of data.stars){seen.add(s.id);const g=sigOf(s);if(sigs.get(s.id)!==g){s.u=now;sigs.set(s.id,g);delete data.gone[s.id]}}
+  for(const id of[...sigs.keys()])if(!seen.has(id)){data.gone[id]=now;sigs.delete(id)}
+  const m=JSON.stringify([data.center,data.links]);if(m!==metaSig){data.mu=now;metaSig=m}
+  for(const k of Object.keys(data.gone))if(now-data.gone[k]>90*864e5)delete data.gone[k];
+}
+function store(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
+function save(){stamp();store();if(window.CosmindCloud)CosmindCloud.changed()}
 let hist=[],fut=[];
 const snap=()=>JSON.stringify(data);
 const BK='cosmind-backup-';
@@ -753,6 +774,21 @@ addEventListener('resize',resize);resize();
 chipsInit();
 render();
 if(stealth)setStealth(true);
+/* ---------- 로그인·동기화 연결 ---------- */
+const CosmindApp={get data(){return data},
+  applyRemote(fn){const n=fn(data);if(!n)return;resetSigs();store();lastCount=data.stars.length;render()}};
+function cloudUI(state,text,user){
+  syncState=state;$('syncMsg').textContent=text||'';
+  const on=!!user;$('acct').textContent=on?(user.email||user.displayName||'로그인됨'):'로그인 안 됨';
+  $('signIn').hidden=on||state==='off';$('signOut').hidden=!on;$('syncNow').hidden=!on;
+  const dot=$('sync');dot.hidden=!on;dot.dataset.s=state;dot.title=text||'';
+}
+let syncState='off';
+$('signIn').onclick=()=>window.CosmindCloud&&CosmindCloud.signIn();
+$('signOut').onclick=()=>{if(window.CosmindCloud){CosmindCloud.logOut();msg('로그아웃했어요. 이 기기의 별은 그대로 남아 있어요.')}};
+$('syncNow').onclick=()=>window.CosmindCloud&&CosmindCloud.syncNow();
+const startCloud=()=>{if(window.CosmindCloud&&!startCloud.done){startCloud.done=true;CosmindCloud.start({config:window.COSMIND_FIREBASE,app:CosmindApp,ui:cloudUI})}};
+if(window.CosmindCloud)startCloud();else{addEventListener('load',startCloud);setTimeout(()=>{if(!window.CosmindCloud)cloudUI('off','동기화는 앱이나 GitHub Pages 주소에서만 돼요')},4000)}
 if(migrated&&!stealth)setTimeout(()=>toast(`예전 마인드맵의 생각 ${data.stars.length}개를 별로 옮겨 왔어요`),1200);
 else if(!data.stars.length&&!stealth)setTimeout(()=>toast(matchMedia('(pointer: coarse)').matches?'빈 곳을 두 번 톡 하거나 ＋를 눌러 첫 별을 심어 보세요':'빈 곳을 더블클릭하거나 ＋ 별 심기를 눌러 첫 별을 심어 보세요'),2400);
 requestAnimationFrame(frame);
