@@ -71,12 +71,13 @@ button{font:inherit;color:inherit;cursor:pointer}
     <button class="btn" id="undo" title="되돌리기 (Ctrl+Z)" aria-label="되돌리기">↶<span class="lbl"> 되돌리기</span></button>
     <button class="btn" id="redo" title="다시하기 (Ctrl+Y)" aria-label="다시하기">↷</button>
     <button class="btn" id="mode" title="은하 보기 바꾸기">내 별<span class="lbl">만</span></button>
+    <button class="btn" id="lines" title="연결선 보기 바꾸기 (L)" aria-label="연결선 보기">⟋<span class="lbl" id="linesL"> 선 주변</span></button>
     <button class="btn" id="hide" title="남이 봐도 일반 은하로만 보이게 숨겨요">숨기기</button>
     <button class="btn pri" id="plant">＋<span class="lbl"> 별 심기</span></button>
   </div>
 </header>
 <style>
-body.stealth .acts,body.stealth #list,body.stealth #card,body.stealth #hint,body.stealth #panel,body.stealth #count,body.stealth #labels,body.stealth #fx{display:none!important}
+body.stealth .acts,body.stealth #pick,body.stealth #list,body.stealth #card,body.stealth #hint,body.stealth #panel,body.stealth #count,body.stealth #labels,body.stealth #fx{display:none!important}
 .brand{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:default}
 #pin{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);padding:22px;display:none;flex-direction:column;gap:12px;width:min(300px,calc(100vw - 24px));z-index:9}
 #pin.on{display:flex}
@@ -84,6 +85,7 @@ body.stealth .acts,body.stealth #list,body.stealth #card,body.stealth #hint,body
 #pin p{margin:0;color:var(--mute);font-size:13px;min-height:18px}
 </style>
 <form id="pin" class="glass" autocomplete="off"><label for="pinIn" style="font-weight:500">잠금 번호</label><input id="pinIn" type="password" inputmode="numeric" maxlength="8" aria-label="잠금 번호"><p id="pinMsg" role="status"></p><div class="two"><button class="btn" type="button" id="pinNo">취소</button><button class="btn pri" type="submit">열기</button></div></form>
+<div id="pick" class="glass" role="dialog" aria-label="잇는 방법 고르기"><p id="pickT"></p><button class="btn" id="pkChild" type="button"></button><button class="btn" id="pkUp" type="button"></button><button class="btn" id="pkRel" type="button">관련선으로 잇기</button><button class="btn" id="pkNo" type="button">취소</button></div>
 <div id="toast" class="glass" role="status"><span id="toastT"></span><button class="btn" id="toastB" hidden></button></div>
 
 <style>
@@ -93,11 +95,21 @@ body.stealth .acts,body.stealth #list,body.stealth #card,body.stealth #hint,body
 #list[open] summary{border-bottom:1px solid var(--line)}
 #list .in{padding:10px;display:grid;gap:8px}
 #q{width:100%;font:16px inherit;font-family:inherit;background:rgba(255,255,255,.06);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
-#items{max-height:min(46vh,420px);overflow:auto;display:grid;gap:2px}
-#items button{display:flex;align-items:center;gap:10px;text-align:left;background:none;border:0;border-radius:8px;padding:8px;min-height:40px}
-#items button:hover{background:rgba(255,255,255,.08)}
-#items i{width:8px;height:8px;border-radius:50%;flex:none;box-shadow:0 0 8px currentColor}
-#items span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#items{max-height:min(52vh,480px);overflow:auto;display:grid;gap:1px}
+.ti{display:flex;align-items:center;border-radius:8px}
+.ti.cur{background:rgba(157,189,255,.13)}
+.ti .tw{width:26px;height:36px;flex:none;border:0;background:none;color:var(--mute);font-size:12px;padding:0}
+.ti .tw:disabled{cursor:default}
+.ti .go{flex:1;display:flex;align-items:center;gap:8px;text-align:left;background:none;border:0;border-radius:8px;padding:6px;min-height:36px;overflow:hidden}
+.ti .go:hover{background:rgba(255,255,255,.08)}
+.ti .go small{color:var(--mute);font-size:12px;flex:none}
+.ti.root .go{font-weight:500}
+.ti .grip{width:30px;height:36px;flex:none;display:grid;place-items:center;color:var(--mute);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;opacity:.5}
+.ti:hover .grip,.ti .grip:active{opacity:1}
+.ti.dz-into{outline:1.5px solid #9DBDFF;outline-offset:-1.5px}.ti.dz-before{box-shadow:inset 0 2px 0 #9DBDFF}.ti.dz-after{box-shadow:inset 0 -2px 0 #9DBDFF}
+.ti.dragging{opacity:.4}
+.dot,.ti i{width:8px;height:8px;border-radius:50%;flex:none;box-shadow:0 0 8px currentColor;display:inline-block}
+.ti span,#links .go span,#lres .go span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .empty{color:var(--mute);font-size:13px;padding:6px 8px;margin:0}
 @media(max-width:700px){#list{top:auto;bottom:calc(72px + env(safe-area-inset-bottom))}body.carding #list,body.carding #panel{display:none}}
 </style>
@@ -125,7 +137,14 @@ body.stealth .acts,body.stealth #list,body.stealth #card,body.stealth #hint,body
 #memo{width:100%;min-height:110px;resize:vertical;font:15px/1.6 'Noto Sans KR',-apple-system,'Apple SD Gothic Neo',system-ui,sans-serif;background:rgba(255,255,255,.05);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px}
 #links{display:grid;gap:4px}
 #links div{display:flex;align-items:center;gap:6px}
-#links .go{flex:1;text-align:left;background:rgba(255,255,255,.05);border:0;border-radius:8px;padding:8px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#links .go,#lres .go{flex:1;display:flex;align-items:center;gap:8px;text-align:left;background:rgba(255,255,255,.05);border:0;border-radius:8px;padding:8px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lh{margin:6px 0 0;font-size:12px;color:var(--mute)}
+#links .mini{height:34px;padding:0 10px;border:0;border-radius:8px;background:rgba(255,255,255,.07);font-size:13px;white-space:nowrap;flex:none}
+#lres{display:grid;gap:4px}#lsBox{display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:10px}#lsBox[hidden]{display:none}
+#lq,.tin{width:100%;font:16px inherit;font-family:inherit;background:rgba(255,255,255,.06);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+#pick{position:fixed;display:none;flex-direction:column;gap:6px;padding:8px;z-index:8;width:240px}#pick.on{display:flex}
+#pick p{margin:2px 4px 4px;font-size:13px;color:var(--mute)}#pick .btn{text-align:left}
+.lab.core small{display:block;font-size:11px;font-weight:400;color:var(--mute);text-align:center;opacity:0;transition:opacity .2s}.lab.core.hov small{opacity:1}
 #links .un{width:34px;height:34px;border:0;border-radius:8px;background:rgba(255,255,255,.05);color:#ffa0a0}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 #del{color:#ffa0a0}
@@ -138,7 +157,18 @@ body.stealth .acts,body.stealth #list,body.stealth #card,body.stealth #hint,body
   <div class="fl" id="kindF"><span>종류 (별 색)</span><div class="chips" id="kinds"></div></div>
   <div class="fl" id="magF"><span>밝기 (중요도) · <b id="magName" style="color:var(--ink);font-weight:500"></b></span><div class="magrow"><span class="mlab">밝게</span><input id="magR" type="range" min="1" max="6" step="1" aria-label="별 밝기 1~6등성"><span class="mlab">은하에 숨게</span><i id="magDot" aria-hidden="true"></i></div></div>
   <label class="fl" id="memoF"><span>메모</span><textarea id="memo" placeholder="자세한 생각을 적어 두세요"></textarea></label>
-  <div class="fl" id="linkF"><span>연결된 별</span><div id="links"></div><button class="btn" id="link">＋ 다른 별과 연결</button></div>
+  <div class="fl" id="linkF"><span>가지 · 연결</span><div id="links"></div>
+    <div class="two"><button class="btn" id="addChild" type="button" title="Tab 키">＋ 하위 별</button><button class="btn" id="addSib" type="button" title="Enter 키 (별을 고른 상태)">＋ 같은 단계 별</button></div>
+    <div class="two"><button class="btn" id="outdent" type="button">한 단계 위로</button><button class="btn" id="indent" type="button">한 단계 아래로</button></div>
+    <button class="btn" id="adopt" type="button" hidden>관련선으로 이어진 별들을 이 별 아래 가지로</button>
+    <button class="btn" id="link" type="button">이을 별 찾기</button>
+    <div id="lsBox" hidden>
+      <div class="chips" id="lkind"><button class="chip" type="button" data-lk="child">하위 별로 넣기</button><button class="chip" type="button" data-lk="rel">관련선으로 잇기</button></div>
+      <input id="lq" type="search" placeholder="이을 별 이름 몇 글자" aria-label="이을 별 찾기" autocomplete="off">
+      <div id="lres"></div>
+      <p class="note">화면의 별을 눌러도 이어져요. 여러 별을 계속 누를 수 있고, 끝내려면 Esc나 '그만 잇기'를 누르세요.</p>
+    </div>
+  </div>
   <div class="row" id="footF"><span id="made"></span></div>
   <button class="btn" id="del">이 별 지우기</button>
 </section>
@@ -164,7 +194,7 @@ input[type=checkbox]{width:18px;height:18px;accent-color:#cfe0ff}
 .shp[aria-checked=true]{border-color:#9DBDFF;color:var(--ink);background:rgba(157,189,255,.13)}
 .shp:focus-visible{outline:2px solid #9DBDFF;outline-offset:1px}
 </style>
-<div id="hint" class="glass">빈 곳을 더블클릭하면 별이 생겨요 · 별을 누르면 열리고 끌면 옮겨져요 · 휠 확대</div>
+<div id="hint" class="glass">빈 곳 더블클릭으로 별 심기 · 별을 고르고 ＋ 손잡이를 끌면 연결 · Tab 하위 별</div>
 <details id="panel" class="glass">
   <summary>조절하기 <span>＋</span></summary>
   <div class="rows">
@@ -173,6 +203,13 @@ input[type=checkbox]{width:18px;height:18px;accent-color:#cfe0ff}
     <p class="note">모양을 바꿔도 내 별은 제자리에 그대로 있어요.</p>
     <p class="mmh">보기</p>
     <label class="ck"><input id="allLab" type="checkbox"> 별 이름 항상 보기</label>
+    <label>연결선 보기<select id="lineSel" class="tin"><option value="near">선택한 별 주변만</option><option value="all">모두 보기</option><option value="off">숨기기</option></select></label>
+    <label class="ck"><input id="showBr" type="checkbox"> 가지 선(실선) 보기</label>
+    <label class="ck"><input id="showRel" type="checkbox"> 관련선(점선) 보기</label>
+    <p class="mmh">가운데 주제</p>
+    <label>문구<input id="centerIn" class="tin" maxlength="40" autocomplete="off"></label>
+    <label>글자 보이기<select id="coreMode" class="tin"><option value="near">가까이 갈 때만</option><option value="always">항상 보기</option><option value="off">숨기기 (빛만 남겨요)</option></select></label>
+    <p class="mmh">보기 효과</p>
     <label>빛 번짐 <b id="gv"></b><input id="g" type="range" min="0" max="2" step="0.05" value="1"></label>
     <label>커서로 흩뜨리기 <b id="mv"></b><input id="m" type="range" min="0" max="2" step="0.05" value="1"></label>
     <label>회전 속도 <b id="rv"></b><input id="r" type="range" min="0" max="1" step="0.05" value="0"></label>
@@ -181,7 +218,15 @@ input[type=checkbox]{width:18px;height:18px;accent-color:#cfe0ff}
     <button class="btn" id="resetAll" type="button">설정 처음으로</button>
     <p class="note">보기 설정과 은하 모양만 처음으로 돌아가요. 내 별·메모·연결선·숨김 설정은 그대로예요.</p>
     <p class="mmh">숨김 모드</p>
-    <p class="note">숨기면 내 별이 일반 별과 똑같이 보이고 글자·선·메뉴가 모두 사라져요. 다시 보려면 왼쪽 위 로고를 1.5초 꾹 누르세요.</p>
+    <p class="note">숨기면 내 별이 일반 별과 똑같이 보이고 글자·선·메뉴가 모두 사라져요.</p>
+    <p class="note" id="unlockNote"></p>
+    <p class="note" style="color:var(--ink)">다시 보는 방법 (여러 개 켤 수 있어요)</p>
+    <label class="ck"><input id="ulDbl" type="checkbox"> 왼쪽 위 로고 두 번 톡</label>
+    <label class="ck"><input id="ulHold" type="checkbox"> 로고 길게 누르기 (0.6초)</label>
+    <label class="ck"><input id="ulCore" type="checkbox"> 가운데 빛 세 번 톡</label>
+    <label class="ck"><input id="ulH" type="checkbox"> H 키 한 번 더 (PC)</label>
+    <label>비밀 단어 (PC, 영문·숫자 3~16자, 선택)<input id="ulWord" class="tin" type="password" maxlength="16" autocomplete="off"></label>
+    <div class="two"><button class="btn" id="ulWordSave" type="button">단어 정하기</button><button class="btn" id="ulWordClear" type="button">단어 없애기</button></div>
     <label class="ck"><input id="startHidden" type="checkbox"> 앱을 열 때 숨긴 채 시작</label>
     <label class="ck"><input id="autoHide" type="checkbox"> 다른 앱·탭으로 가면 자동으로 숨기기</label>
     <label class="ck" id="bioRow" hidden><input id="bio" type="checkbox"> 지문·얼굴 인식으로 숨김 풀기</label>
@@ -199,7 +244,7 @@ input[type=checkbox]{width:18px;height:18px;accent-color:#cfe0ff}
     <label>불러오기 (내보낸 글 붙여넣기)<textarea id="imp" rows="2" spellcheck="false"></textarea></label>
     <button class="btn" id="load" type="button">불러오기</button>
     <p id="msg" class="note" role="status"></p>
-    <p class="note">마우스: 빈 곳 더블클릭(또는 길게 누르기) 별 심기 · 별 끌어서 옮기기 · 드래그 회전 · 우클릭/Shift 드래그 이동 · 휠 확대<br>터치: 빈 곳 두 번 톡(또는 길게 누르기) 별 심기 · 별 끌어서 옮기기 · 한 손가락 회전 · 두 손가락 확대·이동<br>키보드: H 숨기기 · 방향키 회전 · +/− 확대 · 0 초기화 · Delete 별 지우기 · Esc 닫기</p>
+    <p class="note">마우스: 빈 곳 더블클릭(또는 길게 누르기) 별 심기 · 별 끌어서 옮기기 · 드래그 회전 · 우클릭/Shift 드래그 이동 · 휠 확대<br>터치: 빈 곳 두 번 톡(또는 길게 누르기) 별 심기 · 별 끌어서 옮기기 · 한 손가락 회전 · 두 손가락 확대·이동<br>키보드: Tab 하위 별 · Enter 같은 단계 별 · F2 이름 고치기 · L 연결선 보기 · H 숨기기 · 방향키 회전 · +/− 확대 · 0 초기화 · Delete 별 지우기 · Esc 닫기<br>잇기: 별을 고르면 옆에 생기는 작은 ＋ 손잡이를 끌어 다른 별에 놓으세요. 빈 곳에 놓으면 그 자리에 하위 별이 생겨요.</p>
   </div>
 </details>
 
@@ -375,6 +420,9 @@ cv.addEventListener('pointerdown',e=>{
   ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY,pan:e.button===2||e.button===1||e.shiftKey});
   down={x:e.clientX,y:e.clientY,b:e.button,t:performance.now(),touch:e.pointerType==='touch'};
   pinch=null;
+  closePick();
+  const hp=ptrs.size===1&&e.button===0?handlePos():null;
+  if(hp&&Math.hypot(e.clientX-hp[0],e.clientY-hp[1])<(down.touch?26:15)){down.handle=sel;linkDrag={x:e.clientX,y:e.clientY,to:null};return}
   if(ptrs.size===1&&!stealth&&e.button===0){
     down.star=linkFrom||planting?null:hitStar(e.clientX,e.clientY,down.touch);
     if(!down.star&&!hitCore(e.clientX,e.clientY)){const d0=down;
@@ -386,6 +434,7 @@ cv.addEventListener('pointermove',e=>{
   const p=ptrs.get(e.pointerId);if(!p)return;
   const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
   if(down&&!down.moved&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>(down.touch?9:5)){down.moved=true;clearTimeout(down.lp)}
+  if(down&&down.handle&&linkDrag){linkDrag.x=e.clientX;linkDrag.y=e.clientY;const h=hitStar(e.clientX,e.clientY,down.touch);linkDrag.to=h&&h!==down.handle?h:hitCore(e.clientX,e.clientY)?'core':null;return}
   if(ptrs.size===1&&down&&down.star&&down.moved){const s=find(down.star);if(s){
       if(!down.dragging){down.dragging=true;pushHist();select(s.id,false)}
       const q=unproj(e.clientX,e.clientY);s.x=q[0];s.y=q[1];}return}
@@ -397,13 +446,18 @@ cv.addEventListener('pointermove',e=>{
 });
 cv.addEventListener('pointerup',e=>{
   if(down)clearTimeout(down.lp);
+  if(down&&down.handle){const a=down.handle,ld=linkDrag,moved=down.moved;linkDrag=null;ptrs.delete(e.pointerId);down=null;
+    if(!moved||!ld)return;const A=find(a);if(!A)return;
+    if(ld.to==='core'){if(parentOf(A)){commit(()=>{A.p='';A.o=nextO('')});toast('가운데 주제 바로 아래로 옮겼어요')}return}
+    if(ld.to)return openPick(ld.x,ld.y,a,ld.to);
+    if(needName(A))return;if(fresh===a)fresh=null;const q=unproj(ld.x,ld.y);plantAt(q[0],q[1],a,false);return}
   const wasTap=down&&!down.moved&&!down.long&&ptrs.size===1&&down.b===0;
   if(down&&down.dragging){save();rebuildDust();renderCard();$('undo').disabled=false;toast('별을 옮겼어요','되돌리기',()=>{undo();hideToast()})}
   ptrs.delete(e.pointerId);pinch=null;if(!ptrs.size)cv.classList.remove('drag');
   if(wasTap)tap(e.clientX,e.clientY,e.pointerType);
   if(!ptrs.size)down=null;
 });
-cv.addEventListener('pointercancel',e=>{if(down)clearTimeout(down.lp);ptrs.delete(e.pointerId);pinch=null;down=null;cv.classList.remove('drag')});
+cv.addEventListener('pointercancel',e=>{if(down)clearTimeout(down.lp);linkDrag=null;ptrs.delete(e.pointerId);pinch=null;down=null;cv.classList.remove('drag')});
 function zoomAt(mx,my,k){const nz=clampZ(vr.z*k);k=nz/vr.z;
   const cx=(mx-W/2)*2/H,cy=(my-H/2)*2/H,ox=vr.px,oy=vr.py+offY;vr.px=cx-(cx-ox)*k;vr.py=cy-(cy-oy)*k-offY;vr.z=nz;}
 addEventListener('wheel',e=>{if(e.target!==cv&&e.target.closest('.glass'))return;e.preventDefault();quiet();zoomAt(e.clientX,e.clientY,Math.exp(-e.deltaY*0.0015))},{passive:false});
@@ -454,7 +508,8 @@ function clean(o){
   const stars=(Array.isArray(o.stars)?o.stars:[]).filter(s=>s&&typeof s.id==='string').map(s=>({
     id:s.id.slice(0,40),text:String(s.text??'').slice(0,80)||'이름 없는 별',memo:String(s.memo??'').slice(0,4000),
     kind:KC[s.kind]?s.kind:'thought',mag:[1,2,3,4,5,6].includes(s.mag)?s.mag:2,
-    x:Math.max(-1.2,Math.min(1.2,+s.x||0)),y:Math.max(-1.2,Math.min(1.2,+s.y||0)),t:+s.t||Date.now(),u:+s.u||+s.t||Date.now()}));
+    x:Math.max(-1.2,Math.min(1.2,+s.x||0)),y:Math.max(-1.2,Math.min(1.2,+s.y||0)),t:+s.t||Date.now(),u:+s.u||+s.t||Date.now(),
+    p:typeof s.p==='string'?s.p.slice(0,40):'',o:Number.isFinite(+s.o)?+s.o:0}));
   const ids=new Set(stars.map(s=>s.id));
   const links=(Array.isArray(o.links)?o.links:[]).filter(l=>Array.isArray(l)&&ids.has(l[0])&&ids.has(l[1])&&l[0]!==l[1]).map(l=>[l[0],l[1]]);
   const gone={};if(o.gone&&typeof o.gone==='object')for(const k of Object.keys(o.gone))if(!ids.has(k)&&+o.gone[k]>0)gone[k.slice(0,40)]=+o.gone[k];
@@ -466,8 +521,7 @@ function fromOld(nodes){ // 예전 가지형 마인드맵 → 별
   const kindOf=c=>({'#ffad6b':'todo','#ffe27a':'todo','#8fc3ff':'idea','#7ef0d4':'memory','#ff9ad5':'feel'})[String(c).toLowerCase()]||'thought';
   const stars=[],links=[],now=Date.now();
   const place=(n,p,dir,d)=>{
-    stars.push({id:n.id,text:n.text,memo:'',kind:kindOf(n.color),mag:Math.min(3,d),x:p[0],y:p[1],t:now});
-    if(d>1)links.push([n.parent,n.id]);
+    stars.push({id:n.id,text:n.text,memo:'',kind:kindOf(n.color),mag:Math.min(3,d),x:p[0],y:p[1],t:now,p:d>1?n.parent:'',o:stars.length});
     const k=ch.get(n.id)||[],m=k.length;if(!m)return;
     const spread=Math.min(0.7,2.8/m),dist=d===1?0.15:d===2?0.1:0.07,base=Math.atan2(dir[1],dir[0]);
     k.forEach((c,i)=>{const a=base+(i-(m-1)/2)*spread,r=dist*(1+0.28*(i%2)),nd=[Math.cos(a),Math.sin(a)];place(c,[p[0]+nd[0]*r,p[1]+nd[1]*r],nd,d+1)});
@@ -483,9 +537,26 @@ if(!data)data={center:'생각정리',stars:[],links:[],shape:'six'};
 setShape(data.shape);
 const born=new Map(); // 막 태어난 별의 시각 (저장 안 함)
 const find=id=>data.stars.find(s=>s.id===id);
+/* ---------- 가지 (상위·하위) ---------- */
+let byId=new Map(),kidsMap=new Map();
+const parentOf=s=>s&&s.p&&s.p!==s.id&&find(s.p)?s.p:'';
+function buildTree(){
+  byId=new Map(data.stars.map(s=>[s.id,s]));
+  for(const s of data.stars){ // 순환(서로가 서로의 상위)은 끊기
+    if(!s.p)continue;const seen=new Set([s.id]);let c=s;
+    while(c&&c.p&&byId.has(c.p)){if(seen.has(c.p)){c.p='';break}seen.add(c.p);c=byId.get(c.p)}}
+  kidsMap=new Map();
+  for(const s of data.stars){const p=s.p&&byId.has(s.p)?s.p:'';if(!kidsMap.has(p))kidsMap.set(p,[]);kidsMap.get(p).push(s)}
+  for(const a of kidsMap.values())a.sort((x,y)=>(x.o||0)-(y.o||0)||x.t-y.t);
+}
+const kids=id=>kidsMap.get(id)||[];
+function isAnc(a,b){let c=find(b),n=0;while(c&&n++<1000){const p=parentOf(c);if(!p)return false;if(p===a)return true;c=find(p)}return false} // a가 b의 상위인가
+const nextO=p=>{buildTree();const k=kids(p);return k.length?Math.max(...k.map(x=>x.o||0))+1:0};
+function setParent(id,np){const s=find(id);if(!s||np===id||(np&&isAnc(id,np)))return false;
+  s.p=np;s.o=nextO(np);if(np)data.links=data.links.filter(l=>!(l.includes(id)&&l.includes(np)));return true}
 // 바뀐 별에 '마지막 수정 시각'을 찍어 두면, 여러 기기 중 더 최근 것을 남길 수 있어요
 if(!data.gone)data.gone={};if(!data.mu)data.mu=0;
-const sigOf=s=>JSON.stringify([s.text,s.memo,s.kind,s.mag,Math.round(s.x*1e4),Math.round(s.y*1e4),s.t]);
+const sigOf=s=>JSON.stringify([s.text,s.memo,s.kind,s.mag,Math.round(s.x*1e4),Math.round(s.y*1e4),s.t,s.p||'',s.o||0]);
 let sigs=new Map(),metaSig='';
 function resetSigs(){sigs=new Map(data.stars.map(s=>[s.id,sigOf(s)]));metaSig=JSON.stringify([data.center,data.links])}
 resetSigs();
@@ -539,15 +610,16 @@ const nowS=()=>performance.now()/1000;
 
 /* ---------- 화면 요소 ---------- */
 let found=new Set(),sel=null,hover=null,linkFrom=null,planting=false,growth=true,allLab=false,lastCount=data.stars.length;
+let lineMode='near',showBr=true,showRel=true,coreMode='near',folds=new Set(),linkDrag=null,linkKind='child',coreHover=false;
 const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}};
 let stealth=LS('cosmind-stealth')==='1'||LS('cosmind-start-hidden')==='1';
 const labBox=$('labels'),labs=new Map();
-const coreLab=document.createElement('div');coreLab.className='lab core';
+const coreLab=document.createElement('div');coreLab.className='lab core';const coreTxt=document.createElement('span'),coreHint=document.createElement('small');coreHint.textContent='눌러서 바꾸기';coreLab.append(coreTxt,coreHint);
 function render(){
-  rebuildDust();
+  buildTree();rebuildDust();
   labBox.textContent='';labs.clear();
   for(const s of data.stars){const el=document.createElement('div');el.className='lab m'+s.mag;el.textContent=s.text||'…';labBox.append(el);labs.set(s.id,el)}
-  coreLab.textContent=data.center;labBox.append(coreLab);
+  coreTxt.textContent=data.center;labBox.append(coreLab);if(document.activeElement!==$('centerIn'))$('centerIn').value=data.center;
   const td=new Date().toDateString(),today=data.stars.filter(x=>new Date(x.t).toDateString()===td).length;
   $('count').textContent=data.stars.length?`별 ${data.stars.length}개`+(today?` · 오늘 ${today}`:''):'';
   $('undo').disabled=!hist.length;$('redo').disabled=!fut.length;
@@ -557,14 +629,54 @@ function render(){
 }
 function renderList(){
   const q=$('q').value.trim().toLowerCase(),box=$('items');box.textContent='';
-  const list=[...data.stars].sort((a,b)=>b.t-a.t).filter(s=>!q||s.text.toLowerCase().includes(q)||s.memo.toLowerCase().includes(q));
-  found=new Set(q?list.map(s=>s.id):[]);
+  const hits=q?data.stars.filter(s=>s.text.toLowerCase().includes(q)||s.memo.toLowerCase().includes(q)):[];
+  found=new Set(hits.map(s=>s.id));
   $('listT').textContent=`내 별 목록 (${data.stars.length})`;
-  if(!list.length){const p=document.createElement('p');p.className='empty';p.textContent=data.stars.length?'찾는 별이 없어요':'아직 심은 별이 없어요';box.append(p);return}
-  for(const s of list){const b=document.createElement('button');b.type='button';
-    const i=document.createElement('i');i.style.background=KC[s.kind];i.style.color=KC[s.kind];
-    const t=document.createElement('span');t.textContent=s.text||'(제목 쓰는 중)';b.append(i,t);
-    b.onclick=()=>select(s.id,true);box.append(b)}
+  const empty=t=>{const p=document.createElement('p');p.className='empty';p.textContent=t;box.append(p)};
+  if(q&&!hits.length)return empty('찾는 별이 없어요');
+  let keep=null;if(q){keep=new Set();for(const h of hits){let c=h,n=0;while(c&&n++<1000){keep.add(c.id);c=c.p?byId.get(c.p):null}}}
+  box.append(treeRow(null,0,q));
+  if(!data.stars.length)return empty('아직 심은 별이 없어요');
+  const walk=(pid,d)=>{for(const s of kids(pid)){if(keep&&!keep.has(s.id))continue;box.append(treeRow(s,d,q));
+    if(kids(s.id).length&&(q||!folds.has(s.id)))walk(s.id,d+1)}};
+  walk('',1);
+}
+function treeRow(s,d,q){
+  const r=document.createElement('div');r.className='ti'+(s?'':' root');r.dataset.id=s?s.id:'core';r.style.paddingLeft=Math.min(d,8)*14+'px';
+  if(sel===(s?s.id:'core'))r.classList.add('cur');
+  const n=s?kids(s.id).length:0,tw=document.createElement('button');tw.type='button';tw.className='tw';
+  if(n){const open=q||!folds.has(s.id);tw.textContent=open?'▾':'▸';tw.setAttribute('aria-label',(open?'접기: ':'펼치기: ')+s.text);
+    tw.onclick=()=>{folds.has(s.id)?folds.delete(s.id):folds.add(s.id);saveView();renderList()}}
+  else{tw.disabled=true;tw.textContent=s?'·':'◎';tw.setAttribute('aria-hidden','true');tw.tabIndex=-1}
+  const g=document.createElement('button');g.type='button';g.className='go';
+  const i=document.createElement('i'),c=s?KC[s.kind]:'#F4F6FB';i.style.background=c;i.style.color=c;
+  const t=document.createElement('span');t.textContent=s?(s.text||'(제목 쓰는 중)'):data.center;g.append(i,t);
+  if(n){const sm=document.createElement('small');sm.textContent=n;g.append(sm)}
+  g.onclick=()=>select(s?s.id:'core',true);r.append(tw,g);
+  if(s){const gr=document.createElement('span');gr.className='grip';gr.textContent='⠿';gr.title='끌어서 옮기기 (다른 별 위에 놓으면 그 하위로)';gr.setAttribute('aria-hidden','true');
+    gr.addEventListener('pointerdown',e=>treeDrag(e,s.id,r));r.append(gr)}
+  return r;
+}
+function treeDrag(e,id,row){
+  e.preventDefault();e.stopPropagation();const el=e.currentTarget;try{el.setPointerCapture(e.pointerId)}catch(x){}
+  row.classList.add('dragging');let to=null;const items=$('items');
+  const clear=()=>{for(const x of items.querySelectorAll('.dz-into,.dz-before,.dz-after'))x.classList.remove('dz-into','dz-before','dz-after')};
+  el.onpointermove=ev=>{clear();to=null;const t=document.elementFromPoint(ev.clientX,ev.clientY),r=t&&t.closest('.ti');
+    if(r&&items.contains(r)&&r.dataset.id!==id){const b=r.getBoundingClientRect(),f=(ev.clientY-b.top)/b.height;
+      const where=r.dataset.id==='core'?'into':f<.28?'before':f>.72?'after':'into';r.classList.add('dz-'+where);to={id:r.dataset.id,where}}
+    const bx=items.getBoundingClientRect();if(ev.clientY<bx.top+28)items.scrollTop-=10;else if(ev.clientY>bx.bottom-28)items.scrollTop+=10};
+  el.onpointerup=el.onpointercancel=ev=>{el.onpointermove=el.onpointerup=el.onpointercancel=null;clear();row.classList.remove('dragging');
+    if(ev.type==='pointerup'&&to)moveInTree(id,to.id,to.where)};
+}
+function moveInTree(id,tid,where){const s=find(id);if(!s)return;
+  if(tid==='core'){if(!parentOf(s))return;commit(()=>{s.p='';s.o=nextO('')});toast('가운데 주제 바로 아래로 옮겼어요','되돌리기',()=>{undo();hideToast()});return}
+  const T=find(tid);if(!T)return;const np=where==='into'?tid:parentOf(T);
+  if(np&&(np===id||isAnc(id,np)))return toast('자기 하위 별 안으로는 옮길 수 없어요');
+  commit(()=>{s.p=np;if(np)data.links=data.links.filter(l=>!(l.includes(id)&&l.includes(np)));buildTree();
+    const sib=kids(np).filter(x=>x.id!==id),at=where==='into'?sib.length:sib.indexOf(T)+(where==='after'?1:0);
+    sib.splice(Math.max(0,at),0,s);sib.forEach((x,i)=>{if(x.o!==i)x.o=i})});
+  if(where==='into')folds.delete(tid);
+  toast(where==='into'?`'${T.text}' 아래로 옮겼어요`:'순서를 바꿨어요','되돌리기',()=>{undo();hideToast()});
 }
 function chipsInit(){
   $('kinds').innerHTML='';for(const o of KINDS){const b=document.createElement('button');b.type='button';b.className='chip';b.dataset.k=o.k;
@@ -587,20 +699,30 @@ function renderCard(){
   for(const id of['kindF','magF','memoF','linkF','footF','del'])$(id).hidden=isCore;
   $('cardK').textContent=isCore?'가운데 주제':'별 정보';
   if(document.activeElement!==$('ttl'))$('ttl').value=isCore?data.center:s.text;
-  if(isCore)return;
+  if(isCore){linkFrom=null;return}
   if(document.activeElement!==$('memo'))$('memo').value=s.memo;
   for(const b of $('kinds').children)b.setAttribute('aria-pressed',b.dataset.k===s.kind);
   if(document.activeElement!==$('magR'))$('magR').value=s.mag;magPreview(s);
   const d=new Date(s.t);$('made').textContent=`심은 날 ${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`;
   const box=$('links');box.textContent='';
-  const others=data.links.filter(l=>l.includes(s.id)).map(l=>find(l[0]===s.id?l[1]:l[0])).filter(Boolean);
-  if(!others.length){const p=document.createElement('p');p.className='empty';p.textContent='아직 연결된 별이 없어요';box.append(p)}
-  for(const o of others){const row=document.createElement('div');
-    const g=document.createElement('button');g.type='button';g.className='go';g.textContent=o.text;g.onclick=()=>select(o.id,true);
-    const u=document.createElement('button');u.type='button';u.className='un';u.textContent='✕';u.setAttribute('aria-label',o.text+' 연결 끊기');
-    u.onclick=()=>commit(()=>{data.links=data.links.filter(l=>!(l.includes(s.id)&&l.includes(o.id)))});
-    row.append(g,u);box.append(row)}
-  $('link').textContent=linkFrom?'연결 취소':'＋ 다른 별과 연결';
+  const sec=t=>{const h=document.createElement('p');h.className='lh';h.textContent=t;box.append(h)};
+  const line=(o,acts)=>{const row=document.createElement('div'),g=document.createElement('button');g.type='button';g.className='go';
+    const i=document.createElement('i'),c=o?KC[o.kind]:'#F4F6FB';i.className='dot';i.style.background=c;i.style.color=c;
+    const t=document.createElement('span');t.textContent=o?o.text:data.center+' (가운데 주제)';g.append(i,t);g.onclick=()=>select(o?o.id:'core',true);row.append(g);
+    for(const[txt,aria,fn,cls]of acts){const b=document.createElement('button');b.type='button';b.className=cls||'mini';b.textContent=txt;b.title=aria;b.setAttribute('aria-label',aria);b.onclick=fn;row.append(b)}
+    box.append(row)};
+  const pid=parentOf(s),Pp=pid?find(pid):null;
+  sec('상위');line(Pp,Pp?[['빼기','가지에서 빼서 가운데 주제 바로 아래로',()=>{commit(()=>{s.p='';s.o=nextO('')});toast('가운데 주제 바로 아래로 옮겼어요')}]]:[]);
+  const ks=kids(s.id);
+  if(ks.length){sec(`하위 ${ks.length}`);for(const k of ks)line(k,[['빼기',k.text+' 을(를) 가지에서 빼기',()=>{commit(()=>{k.p='';k.o=nextO('')});toast('가지에서 뺐어요','되돌리기',()=>{undo();hideToast()})}]])}
+  const rel=data.links.filter(l=>l.includes(s.id)).map(l=>find(l[0]===s.id?l[1]:l[0])).filter(Boolean);
+  if(rel.length){sec(`관련선 ${rel.length}`);for(const o of rel)line(o,[['가지로',o.text+' 을(를) 이 별의 하위로',()=>linkStars(s.id,o.id,'child')],
+    ['✕',o.text+' 관련선 끊기',()=>commit(()=>{data.links=data.links.filter(l=>!(l.includes(s.id)&&l.includes(o.id)))}),'un']])}
+  $('adopt').hidden=!rel.length;
+  const sib=kids(pid);$('outdent').disabled=!pid;$('indent').disabled=sib.indexOf(s)<=0;
+  $('lsBox').hidden=linkFrom!==s.id;
+  for(const b of $('lkind').children)b.setAttribute('aria-pressed',String(b.dataset.lk===linkKind));
+  $('link').textContent=linkFrom?'그만 잇기':'이을 별 찾기';$('link').classList.toggle('on',!!linkFrom);
 }
 function select(id,fly){
   if(fresh&&id!==fresh)dropEmpty();
@@ -619,10 +741,10 @@ function toast(t,btn,fn,sticky){modeToast=false;
 const hideToast=()=>{clearTimeout(toastT);$('toast').classList.remove('on')};
 let modeToast=false;
 function syncModes(){
-  $('plant').classList.toggle('on',planting);$('plant').textContent=planting?'심기 취소':'＋ 별 심기';
+  $('plant').classList.toggle('on',planting);$('plant').innerHTML=planting?'심기<span class="lbl"> 취소</span>':'＋<span class="lbl"> 별 심기</span>';
   cv.classList.toggle('plant',planting||!!linkFrom);
   if(planting){toast('별을 심을 자리를 누르세요','알아서 놓기',()=>{planting=false;syncModes();plantAt(...autoSpot())},true);modeToast=true}
-  else if(linkFrom){toast('연결할 별을 누르세요 (Esc 취소)',null,null,true);modeToast=true}
+  else if(linkFrom){toast(`${linkKind==='child'?'하위로 넣을':'관련선으로 이을'} 별을 누르세요 · Esc 끝내기`,null,null,true);modeToast=true}
   else if(modeToast){hideToast();modeToast=false}
 }
 
@@ -638,16 +760,49 @@ function autoSpot(){
 const rings=[];let fresh=null;
 function dropEmpty(){ // 막 심고 제목 없이 떠난 별은 없던 일로
   if(!fresh)return;const s=find(fresh),id=fresh;fresh=null;
-  if(s&&!s.text.trim()){data.stars=data.stars.filter(x=>x.id!==id);data.links=data.links.filter(l=>!l.includes(id));if(hist.length)hist.pop();save();lastCount=data.stars.length;render()}
+  if(s&&!s.text.trim()){for(const c of data.stars)if(c.p===id)c.p=s.p||'';data.stars=data.stars.filter(x=>x.id!==id);data.links=data.links.filter(l=>!l.includes(id));if(hist.length)hist.pop();save();lastCount=data.stars.length;render()}
 }
-function plantAt(x,y){
-  const[i,d]=nearestIdx(x,y);if(ARMS&&d<0.06){x+=(P[i][0]-x)*0.5;y+=(P[i][1]-y)*0.5}
+function plantAt(x,y,p='',snapArm=true){
+  if(snapArm){const[i,d]=nearestIdx(x,y);if(ARMS&&d<0.06){x+=(P[i][0]-x)*0.5;y+=(P[i][1]-y)*0.5}}
   const id=uid();born.set(id,nowS());
-  dropEmpty();commit(()=>{data.stars.push({id,text:'',memo:'',kind:'thought',mag:2,x,y,t:Date.now()})});fresh=id;
+  dropEmpty();if(p&&!find(p))p='';const o=nextO(p);commit(()=>{data.stars.push({id,text:'',memo:'',kind:'thought',mag:2,x,y,t:Date.now(),p,o})});fresh=id;if(p)folds.delete(p);
   rings.push({x,y,t:nowS()});
   select(id,false);flyTo(x,y,Math.max(vr.z,1.6));
   requestAnimationFrame(()=>{$('ttl').focus()});
 }
+function spotNear(x,y,r0=0.08){let best=null,bs=-1;const a0=Math.atan2(y,x);
+  for(let k=0;k<24;k++){const a=a0+(k%2?1:-1)*Math.ceil(k/2)*0.38,r=r0*(1+0.25*(k%3)),px=x+Math.cos(a)*r,py=y+Math.sin(a)*r;
+    if(Math.abs(px)>1.15||Math.abs(py)>1.15)continue;let m=1;for(const s of data.stars)m=Math.min(m,Math.hypot(s.x-px,s.y-py));
+    const sc=Math.min(m,0.06)-k*0.0006;if(sc>bs){bs=sc;best=[px,py]}}
+  return best||[x+0.05,y]}
+function needName(s){if(s.text.trim())return false;toast('먼저 이 별의 이름을 써 주세요');$('ttl').focus();return true}
+function addChild(){const s=find(sel);if(!s||needName(s))return;if(fresh===s.id)fresh=null;const[x,y]=spotNear(s.x,s.y);plantAt(x,y,s.id,false)}
+function addSibling(){const s=find(sel);if(!s||needName(s))return;if(fresh===s.id)fresh=null;const p=parentOf(s),Q=p?find(p):null;
+  const[x,y]=Q?spotNear(Q.x,Q.y,0.1):spotNear(s.x,s.y,0.09);plantAt(x,y,p,false)}
+function linkStars(a,b,kind,more){ // a에서 b로 잇기
+  if(!a||!b||a===b)return false;const A=find(a),B=find(b);if(!A||!B)return false;const tail=more?' · 계속 누르거나 Esc로 끝내요':'';
+  if(kind==='child'){
+    if(isAnc(b,a)){toast(`'${B.text}'은(는) 이 별의 상위라서 하위로 넣을 수 없어요`);return false}
+    if(parentOf(B)===a){toast('이미 이 별의 하위예요'+tail);return false}
+    commit(()=>{setParent(b,a)});folds.delete(a);toast(`'${B.text}'을(를) 하위 별로 넣었어요`+tail,more?null:'되돌리기',()=>{undo();hideToast()});return true}
+  if(parentOf(A)===b||parentOf(B)===a){toast('이미 가지로 이어져 있어요'+tail);return false}
+  if(data.links.some(l=>l.includes(a)&&l.includes(b))){toast('이미 관련선으로 이어져 있어요'+tail);return false}
+  commit(()=>{data.links.push([a,b])});toast('관련선으로 이었어요'+tail);return true}
+function adoptRelated(root){let n=0;
+  commit(()=>{const q=[root],seen=new Set([root]);while(q.length){const c=q.shift();
+    for(const l of[...data.links]){if(!l.includes(c))continue;const o=l[0]===c?l[1]:l[0];if(seen.has(o)||isAnc(o,c))continue;const O=find(o);if(!O)continue;
+      O.p=c;O.o=n;data.links=data.links.filter(x=>x!==l);seen.add(o);q.push(o);n++}}});
+  folds.delete(root);toast(`관련선으로 이어진 별 ${n}개를 가지로 정리했어요`,'되돌리기',()=>{undo();hideToast()})}
+/* 손잡이를 끌어 잇기 */
+function handlePos(){if(stealth||!sel||sel==='core')return null;const s=find(sel);if(!s||!s._sp)return null;return[s._sp[0]+16,s._sp[1]+18]}
+function openPick(x,y,a,b){const A=find(a),B=find(b);if(!A||!B)return;
+  $('pickT').textContent=`'${A.text}' ↔ '${B.text}'`;
+  $('pkChild').textContent=`'${B.text}'을(를) 하위로`;$('pkUp').textContent=`'${A.text}'을(를) 그 하위로`;
+  $('pkChild').onclick=()=>{closePick();linkStars(a,b,'child')};$('pkUp').onclick=()=>{closePick();linkStars(b,a,'child')};
+  $('pkRel').onclick=()=>{closePick();linkStars(a,b,'rel')};$('pkNo').onclick=closePick;
+  const pk=$('pick');pk.classList.add('on');const w=pk.offsetWidth,h=pk.offsetHeight;
+  pk.style.left=Math.max(8,Math.min(W-w-8,x+12))+'px';pk.style.top=Math.max(8,Math.min(H-h-8,y+12))+'px';setTimeout(()=>$('pkChild').focus(),20)}
+const closePick=()=>$('pick').classList.remove('on');
 const MILES={1:'첫 별이 태어났어요. 여기서부터 나만의 은하가 시작돼요',10:'별 10개! 은하의 중심이 빛나기 시작해요',30:'별 30개! 나선 팔이 이어지고 있어요',100:'별 100개! 나만의 은하가 완성됐어요'};
 function milestone(n){if(MILES[n]){toast(MILES[n]);coreFlash=nowS()}}
 let coreFlash=-10;
@@ -657,14 +812,13 @@ function hitStar(x,y,touch){const r=touch?28:18;let best=null,bd=r*r;
   for(const s of data.stars){const p=s._sp;if(!p)continue;const d=(p[0]-x)**2+(p[1]-y)**2;if(d<bd){bd=d;best=s.id}}return best}
 function hitCore(x,y){const c=proj(0,0);return Math.hypot(c[0]-x,c[1]-y)<24}
 let lastTap=null;
+let coreTaps=0,coreTapT=0;
 function tap(x,y,type){
-  if(stealth)return;
+  if(stealth){if(ul.core&&hitCore(x,y)){const n=performance.now();coreTaps=n-coreTapT<650?coreTaps+1:1;coreTapT=n;if(coreTaps>=3){coreTaps=0;askUnlock()}}return}
   const hit=hitStar(x,y,type==='touch');
   if(type==='touch'&&!hit&&!planting&&!linkFrom&&lastTap&&performance.now()-lastTap.t<350&&Math.hypot(x-lastTap.x,y-lastTap.y)<36){lastTap=null;return plantAt(...unproj(x,y))}
   lastTap={x,y,t:performance.now()};
-  if(linkFrom){if(hit&&hit!==linkFrom){const a=linkFrom;
-      if(!data.links.some(l=>l.includes(a)&&l.includes(hit)))commit(()=>{data.links.push([a,hit])});
-      linkFrom=null;syncModes();select(a,false);toast('두 별을 이었어요')}
+  if(linkFrom){if(hit&&hit!==linkFrom){linkStars(linkFrom,hit,linkKind,true)}
     else if(!hit){linkFrom=null;syncModes();renderCard()}return}
   if(planting){planting=false;syncModes();plantAt(...unproj(x,y));return}
   if(hit)return select(hit,true);
@@ -677,17 +831,33 @@ cv.addEventListener('dblclick',e=>{if(stealth)return;if(hitStar(e.clientX,e.clie
 let typing=false;
 $('ttl').addEventListener('focus',()=>{if(!typing){pushHist();typing=true}});
 $('ttl').addEventListener('input',()=>{const v=$('ttl').value.replace(/\s+/g,' ').slice(0,80);
-  if(sel==='core'){data.center=v||'생각정리';coreLab.textContent=data.center}
+  if(sel==='core'){data.center=v||'생각정리';coreTxt.textContent=data.center;$('centerIn').value=data.center}
   else{const s=find(sel);if(!s)return;s.text=v;const l=labs.get(s.id);if(l)l.textContent=v;renderList()}save()});
 $('ttl').addEventListener('blur',()=>{const s=find(sel);if(s&&s.id!==fresh&&!s.text.trim()){s.text='이름 없는 별';save();render()}typing=false;$('undo').disabled=!hist.length});
-$('ttl').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();const s=find(sel);if(s&&s.text.trim()){fresh=null;toast('별을 심었어요')}deselect()}});
+$('ttl').addEventListener('keydown',e=>{if(e.key==='Tab'&&!e.shiftKey&&!e.isComposing&&sel&&sel!=='core'){e.preventDefault();addChild();return}
+  if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();const s=find(sel);if(s&&s.text.trim()){fresh=null;toast('별을 심었어요')}deselect()}});
 $('memo').addEventListener('focus',()=>{if(!typing){pushHist();typing=true}});
 $('memo').addEventListener('input',()=>{const s=find(sel);if(s){s.memo=$('memo').value.slice(0,4000);save()}});
 $('memo').addEventListener('blur',()=>{typing=false;$('undo').disabled=!hist.length});
 $('close').onclick=deselect;
-$('del').onclick=()=>{const id=sel;if(!find(id))return;
-  commit(()=>{data.stars=data.stars.filter(s=>s.id!==id);data.links=data.links.filter(l=>!l.includes(id))});deselect();toast('별을 지웠어요','되돌리기',()=>{undo();hideToast()})};
-$('link').onclick=()=>{linkFrom=linkFrom?null:sel;syncModes();renderCard()};
+$('del').onclick=()=>{const id=sel,S=find(id);if(!S)return;const had=kids(id).length,np=parentOf(S);
+  commit(()=>{for(const c of data.stars)if(c.p===id){c.p=np;c.o=(c.o||0)+1000}data.stars=data.stars.filter(s=>s.id!==id);data.links=data.links.filter(l=>!l.includes(id))});deselect();
+  toast(had?'별을 지웠어요. 하위 별은 한 단계 위로 올렸어요':'별을 지웠어요','되돌리기',()=>{undo();hideToast()})};
+$('link').onclick=()=>{linkFrom=linkFrom?null:sel;syncModes();renderCard();$('lq').value='';renderLS();
+  if(linkFrom&&!matchMedia('(pointer: coarse)').matches)setTimeout(()=>$('lq').focus(),20)};
+for(const b of $('lkind').children)b.onclick=()=>{linkKind=b.dataset.lk;syncModes();renderCard()};
+function renderLS(){const box=$('lres');box.textContent='';const s=find(sel),q=$('lq').value.trim().toLowerCase();if(!s||!q)return;
+  const list=data.stars.filter(x=>x.id!==s.id&&(x.text.toLowerCase().includes(q)||x.memo.toLowerCase().includes(q))).slice(0,8);
+  if(!list.length){const p=document.createElement('p');p.className='empty';p.textContent='찾는 별이 없어요';box.append(p);return}
+  for(const o of list){const b=document.createElement('button');b.type='button';b.className='go';const i=document.createElement('i');i.className='dot';i.style.background=KC[o.kind];i.style.color=KC[o.kind];
+    const t=document.createElement('span');t.textContent=o.text;b.append(i,t);b.onclick=()=>{linkStars(s.id,o.id,linkKind,true);$('lq').value='';renderLS();$('lq').focus()};box.append(b)}}
+$('lq').addEventListener('input',renderLS);
+$('lq').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();const f=$('lres').querySelector('button');if(f)f.click()}});
+$('addChild').onclick=addChild;$('addSib').onclick=addSibling;$('adopt').onclick=()=>{if(find(sel))adoptRelated(sel)};
+$('outdent').onclick=()=>{const s=find(sel),p=parentOf(s);if(!s||!p)return;const Q=find(p),gp=parentOf(Q);
+  commit(()=>{s.p=gp;buildTree();const sib=kids(gp).filter(x=>x.id!==s.id);sib.splice(sib.indexOf(Q)+1,0,s);sib.forEach((x,i)=>{if(x.o!==i)x.o=i})});toast('한 단계 위로 올렸어요')};
+$('indent').onclick=()=>{const s=find(sel);if(!s)return;const sib=kids(parentOf(s)),i=sib.indexOf(s);if(i<=0)return;const prev=sib[i-1];
+  commit(()=>{setParent(s.id,prev.id)});folds.delete(prev.id);toast(`'${prev.text}' 아래로 넣었어요`)};
 $('plant').onclick=()=>{planting=!planting;linkFrom=null;syncModes()};
 $('mode').onclick=()=>{growth=!growth;$('mode').textContent=growth?'내 별만':'전체 은하';$('mode').classList.toggle('on',!growth);
   toast(growth?'내 별만 보여요. 별을 심을수록 은하가 자라요':'전체 은하를 보여 줘요')};
@@ -698,14 +868,21 @@ $('panel').addEventListener('toggle',e=>{e.target.querySelector('summary span').
 addEventListener('keydown',e=>{
   const inField=e.target.closest('input,textarea,[contenteditable="true"]');
   if(e.key==='Escape'&&$('pin').classList.contains('on')){$('pin').classList.remove('on');return}
+  if(e.key==='Escape'&&$('pick').classList.contains('on')){closePick();return}
   if(e.key==='Escape'){if(linkFrom||planting){linkFrom=null;planting=false;syncModes();renderCard()}else if(!inField)deselect();else e.target.blur();return}
   if(inField)return;
   const mod=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
+  if(stealth&&!mod&&e.key.length===1)secretKey(e.key);
+  if(stealth&&!mod&&k==='h'&&ul.h){e.preventDefault();askUnlock();return}
   if(stealth&&mod)return;
   if(mod&&k==='z'){e.preventDefault();e.shiftKey?redo():undo();return}
   if(mod&&k==='y'){e.preventDefault();redo();return}
   if(mod)return;
-  if(!stealth&&k==='h'&&!mod){e.preventDefault();setStealth(true);return}
+  if(!stealth&&k==='h'&&!mod){e.preventDefault();hideNow();return}
+  if(!stealth&&k==='l'){e.preventDefault();cycleLines();return}
+  if(!stealth&&e.key==='Tab'&&!e.shiftKey&&sel){e.preventDefault();if(sel==='core')plantAt(...autoSpot());else addChild();return}
+  if(!stealth&&e.key==='Enter'&&sel&&sel!=='core'&&!e.target.closest('button,a,select,summary')){e.preventDefault();addSibling();return}
+  if(!stealth&&e.key==='F2'&&sel){e.preventDefault();$('ttl').focus();$('ttl').select();return}
   if(stealth&&!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','=','-','0'].includes(e.key))return;
   if((e.key==='Delete'||e.key==='Backspace')&&sel&&sel!=='core'){e.preventDefault();$('del').click();return}
   const m={ArrowLeft:()=>vr.y-=0.15,ArrowRight:()=>vr.y+=0.15,ArrowUp:()=>vr.x+=0.15,ArrowDown:()=>vr.x-=0.15,
@@ -719,7 +896,20 @@ function setStealth(on){
   stealth=on;document.body.classList.toggle('stealth',on);LS('cosmind-stealth',on?'1':'0');
   if(on){sel=null;linkFrom=null;planting=false;renderCard();syncModes();hideToast();$('list').open=false;$('panel').open=false;mouse=null}
 }
-$('hide').onclick=()=>{setStealth(true)};
+function hideNow(){setStealth(true);const c=+LS('cosmind-hide-tips')||0;if(c<3){LS('cosmind-hide-tips',String(c+1));setTimeout(()=>{if(stealth)toast(unlockTip())},350)}}
+$('hide').onclick=hideNow;
+const UL0={dbl:true,hold:true,core:false,h:true};let ul={...UL0};try{Object.assign(ul,JSON.parse(LS('cosmind-unlock')||'{}'))}catch(e){}
+function unlockTip(){const a=[];if(ul.dbl)a.push('로고를 두 번 톡');if(ul.hold)a.push('로고를 꾹');if(ul.core)a.push('가운데 빛을 세 번 톡');if(ul.h&&!matchMedia('(pointer: coarse)').matches)a.push('H 키');return a.join(' · ')+'으로 다시 보여요'}
+function unlockNote(){$('unlockNote').textContent='지금 다시 보는 방법: '+unlockTip().replace('으로 다시 보여요','')+(LS('cosmind-word')?' · 비밀 단어':'')+(LS('cosmind-pin')?' (잠금 번호 확인)':'')}
+for(const[id,k]of[['ulDbl','dbl'],['ulHold','hold'],['ulCore','core'],['ulH','h']]){$(id).checked=!!ul[k];
+  $(id).onchange=e=>{ul[k]=e.target.checked;if(!ul.dbl&&!ul.hold&&!ul.core){ul.hold=true;$('ulHold').checked=true;msg('폰에서도 풀 수 있게 길게 누르기는 켜 두었어요. 톡 방법을 하나는 켜 두세요.')}
+    LS('cosmind-unlock',JSON.stringify(ul));unlockNote()}}
+let wbuf='';
+function secretKey(ch){const h=LS('cosmind-word'),n=+LS('cosmind-word-n')||0;if(!h||!n)return;wbuf=(wbuf+ch.toLowerCase()).slice(-16);
+  if(wbuf.length>=n)digest('w:'+wbuf.slice(-n)).then(d=>{if(d===h&&stealth){wbuf='';askUnlock()}})}
+$('ulWordSave').onclick=async()=>{const v=$('ulWord').value.trim().toLowerCase();if(!/^[a-z0-9]{3,16}$/.test(v))return msg('비밀 단어는 영문·숫자 3~16자로 정해 주세요.');
+  LS('cosmind-word',await digest('w:'+v));LS('cosmind-word-n',String(v.length));$('ulWord').value='';msg('비밀 단어를 정했어요. 숨긴 화면에서 키보드로 치면 다시 보여요.');unlockNote()};
+$('ulWordClear').onclick=()=>{LS('cosmind-word',null);LS('cosmind-word-n',null);msg('비밀 단어를 없앴어요.');unlockNote()};
 $('autoHide').checked=LS('cosmind-auto-hide')==='1';
 if(NATIVE&&NATIVE.canBio()){$('bioRow').hidden=false;$('bio').checked=LS('cosmind-bio')==='1';
   $('bio').onchange=async e=>{if(e.target.checked){if(await NATIVE.authenticate()){LS('cosmind-bio','1');msg('이제 로고를 꾹 누르면 지문·얼굴로 확인해요.')}else{e.target.checked=false;msg('확인이 되지 않아 켜지 않았어요.')}}else{LS('cosmind-bio',null)}}}
@@ -727,15 +917,17 @@ $('autoHide').onchange=e=>LS('cosmind-auto-hide',e.target.checked?'1':null);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!stealth&&LS('cosmind-auto-hide')==='1')setStealth(true)});
 addEventListener('cosmind-pause',()=>{if(!stealth&&LS('cosmind-auto-hide')==='1')setStealth(true)});
 let holdT=null;
-const holdStart=()=>{if(!stealth)return;clearTimeout(holdT);holdT=setTimeout(askUnlock,1500)};
+const holdStart=()=>{if(!stealth||!ul.hold)return;clearTimeout(holdT);holdT=setTimeout(askUnlock,600)};
+let brandTap=0;$('brand').addEventListener('pointerup',()=>{if(!stealth||!ul.dbl)return;const n=performance.now();if(n-brandTap<450){brandTap=0;clearTimeout(holdT);askUnlock()}else brandTap=n});
 const holdEnd=()=>clearTimeout(holdT);
 $('brand').addEventListener('pointerdown',holdStart);
 for(const ev of['pointerup','pointerleave','pointercancel'])$('brand').addEventListener(ev,holdEnd);
 $('brand').addEventListener('contextmenu',e=>e.preventDefault());
-$('brand').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!e.repeat){e.preventDefault();holdStart()}});
+$('brand').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!e.repeat&&stealth){e.preventDefault();askUnlock()}});
 $('brand').addEventListener('keyup',e=>{if(e.key==='Enter'||e.key===' ')holdEnd()});
 async function digest(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('cosmind:'+t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return'f'+hash('cosmind:'+t)}}
 async function askUnlock(){
+  if($('pin').classList.contains('on'))return;
   if(NATIVE&&LS('cosmind-bio')==='1'&&NATIVE.canBio()){if(await NATIVE.authenticate()){setStealth(false);toast('다시 보여요')}return}
   if(!LS('cosmind-pin')){setStealth(false);toast('다시 보여요');return}
   $('pinIn').value='';$('pinMsg').textContent='';$('pin').classList.add('on');setTimeout(()=>$('pinIn').focus(),30);
@@ -747,13 +939,13 @@ $('pinNo').onclick=()=>$('pin').classList.remove('on');
 $('startHidden').checked=LS('cosmind-start-hidden')==='1';
 $('startHidden').onchange=e=>LS('cosmind-start-hidden',e.target.checked?'1':null);
 $('pinSave').onclick=async()=>{const v=$('pinSet').value.trim();if(!/^[0-9]{4,8}$/.test(v))return msg('잠금 번호는 숫자 4~8자리로 정해 주세요.');
-  LS('cosmind-pin',await digest(v));$('pinSet').value='';msg('잠금 번호를 정했어요. 숨김을 풀 때 물어봐요.')};
-$('pinClear').onclick=()=>{LS('cosmind-pin',null);msg('잠금 번호를 없앴어요.')};
+  LS('cosmind-pin',await digest(v));$('pinSet').value='';msg('잠금 번호를 정했어요. 숨김을 풀 때 물어봐요.');unlockNote()};
+$('pinClear').onclick=()=>{LS('cosmind-pin',null);msg('잠금 번호를 없앴어요.');unlockNote()};
 $('pinSet').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('pinSave').click()}});
 
 /* 보기 설정 저장 (이 기기에만) */
 const VKEY='cosmind-view';
-const VDEF=()=>({g:1,m:1,r:0,n:innerWidth<700?7000:12000,allLab:false,growth:true,spin:0,vr:{...HOME}});
+const VDEF=()=>({g:1,m:1,r:0,n:innerWidth<700?7000:12000,allLab:false,growth:true,spin:0,vr:{...HOME},lineMode:'near',showBr:true,showRel:true,coreMode:'near',folds:[]});
 let view=VDEF();try{const o=JSON.parse(LS(VKEY)||'null');if(o&&typeof o==='object')view={...view,...o,vr:{...HOME,...(o.vr||{})}}}catch(e){}
 for(const k of['g','m','r','n'])if(isFinite(+view[k]))$(k).value=view[k];
 for(const k in HOME)if(!isFinite(+view.vr[k]))view.vr[k]=HOME[k];
@@ -762,12 +954,26 @@ allLab=!!view.allLab;$('allLab').checked=allLab;
 function setGrowth(v){growth=v;$('mode').textContent=growth?'내 별만':'전체 은하';$('mode').classList.toggle('on',!growth)}
 if(view.growth===false)setGrowth(false);
 let lastView='';
-function saveView(){const v={g:+$('g').value,m:+$('m').value,r:+$('r').value,n:+$('n').value,allLab,growth,spin:+(spin%6.2832).toFixed(4),
+function saveView(){const v={g:+$('g').value,m:+$('m').value,r:+$('r').value,n:+$('n').value,allLab,growth,spin:+(spin%6.2832).toFixed(4),lineMode,showBr,showRel,coreMode,folds:[...folds].filter(id=>byId.has(id)).slice(0,2000),
   vr:Object.fromEntries(Object.entries(vr).map(([k,x])=>[k,+(+x).toFixed(4)]))};
   const j=JSON.stringify(v);if(j!==lastView){lastView=j;LS(VKEY,j)}}
 setInterval(saveView,1500);addEventListener('pagehide',saveView);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveView()});
 addEventListener('cosmind-pause',saveView);
+const LMODES=['near','all','off'],LNAME={near:'선 주변',all:'선 모두',off:'선 끔'},LTOAST={near:'고른 별 주변의 선만 보여요',all:'모든 연결선을 보여요',off:'연결선을 숨겼어요'};
+function applyLines(){$('linesL').textContent=' '+LNAME[lineMode];$('lines').classList.toggle('on',lineMode!=='near');$('lines').setAttribute('aria-label','연결선 보기: '+LNAME[lineMode]);$('lineSel').value=lineMode;$('showBr').checked=showBr;$('showRel').checked=showRel}
+function cycleLines(){lineMode=LMODES[(LMODES.indexOf(lineMode)+1)%3];applyLines();toast(LTOAST[lineMode]);saveView()}
+lineMode=LMODES.includes(view.lineMode)?view.lineMode:'near';showBr=view.showBr!==false;showRel=view.showRel!==false;
+coreMode=['near','always','off'].includes(view.coreMode)?view.coreMode:'near';folds=new Set(Array.isArray(view.folds)?view.folds.filter(x=>typeof x==='string'):[]);
+applyLines();$('coreMode').value=coreMode;
+$('lines').onclick=cycleLines;
+$('lineSel').onchange=e=>{lineMode=e.target.value;applyLines();saveView()};
+$('showBr').onchange=e=>{showBr=e.target.checked;saveView()};$('showRel').onchange=e=>{showRel=e.target.checked;saveView()};
+$('coreMode').onchange=e=>{coreMode=e.target.value;saveView()};
+$('centerIn').addEventListener('focus',()=>{if(!typing){pushHist();typing=true}});
+$('centerIn').addEventListener('input',()=>{data.center=$('centerIn').value.replace(/\s+/g,' ').slice(0,40)||'생각정리';coreTxt.textContent=data.center;if(sel==='core'&&document.activeElement!==$('ttl'))$('ttl').value=data.center;save()});
+$('centerIn').addEventListener('blur',()=>{typing=false;$('centerIn').value=data.center;renderList();$('undo').disabled=!hist.length});
+unlockNote();
 
 /* 조절판 */
 const bind=(id,fn)=>{const el=$(id);const run=()=>fn(el.value);el.addEventListener('input',run);run()};
@@ -801,7 +1007,7 @@ $('resetAll').onclick=()=>{const b=$('resetAll');
     setTimeout(()=>{if(Date.now()-resetArm>=3000){b.textContent='설정 처음으로';b.classList.remove('pri')}},3100);return}
   resetArm=0;b.textContent='설정 처음으로';b.classList.remove('pri');
   const d=VDEF();for(const k of['g','m','r','n']){$(k).value=d[k];$(k).dispatchEvent(new Event('input'))}
-  allLab=false;$('allLab').checked=false;setGrowth(true);spin=0;vr={...HOME};
+  allLab=false;$('allLab').checked=false;setGrowth(true);spin=0;vr={...HOME};lineMode='near';showBr=true;showRel=true;coreMode='near';$('coreMode').value='near';applyLines();
   if(data.shape!=='six')commit(()=>{data.shape='six'});
   saveView();toast('설정을 처음으로 돌렸어요')};
 
@@ -828,7 +1034,9 @@ function frame(now){
   for(const s of data.stars)s._sp=proj(s.x,s.y);
   // 마우스 근처 별
   hover=!stealth&&mouse&&mouse.over&&!ptrs.size?hitStar(mouse.x,mouse.y):null;
-  cv.classList.toggle('pick',!!hover);
+  coreHover=!stealth&&!hover&&mouse&&mouse.over&&!ptrs.size&&hitCore(mouse.x,mouse.y);
+  const hp=mouse&&mouse.over&&!ptrs.size?handlePos():null,onHandle=hp&&Math.hypot(mouse.x-hp[0],mouse.y-hp[1])<15;
+  cv.classList.toggle('pick',!!hover||coreHover||!!onHandle);
   if(gl&&count){
     gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
     for(let i=0;i<TR;i++)life[i]=Math.max(0,life[i]-dt*0.6);
@@ -870,15 +1078,25 @@ function frame(now){
 function drawFx(ns){
   if(stealth)return;
   fc.setTransform(dpr,0,0,dpr,0,0);fc.clearRect(0,0,W,H);
-  // 연결선
+  // 연결선: 가지(실선) · 관련선(점선)
   fc.lineCap='round';
-  for(const[a,b]of data.links){const A=find(a),B=find(b);if(!A||!B||!A._sp||!B._sp)continue;
-    const hot=sel&&(a===sel||b===sel),near=hot||a===hover||b===hover,dim=Math.max(A.mag,B.mag);
-    if(dim===6&&!near)continue;
-    fc.strokeStyle=hot?'rgba(220,232,255,.7)':`rgba(200,214,255,${dim===5&&!near?.12:.28})`;fc.lineWidth=hot?1.4:1;
-    fc.beginPath();fc.moveTo(A._sp[0],A._sp[1]);fc.lineTo(B._sp[0],B._sp[1]);fc.stroke()}
+  const focus=new Set([sel,hover,linkFrom,linkDrag&&linkDrag.to].filter(Boolean));
+  const vis=(a,b)=>lineMode==='all'||focus.has(a)||focus.has(b);
+  const seg=(A,B,a,b)=>{if(!A._sp||!B._sp||!vis(a,b))return;const hot=sel&&(a===sel||b===sel),near=hot||focus.has(a)||focus.has(b),dim=Math.max(A.mag,B.mag);
+    if(dim===6&&!near)return;fc.strokeStyle=hot?'rgba(220,232,255,.75)':`rgba(200,214,255,${dim===5&&!near?.12:near?.5:.3})`;fc.lineWidth=hot?1.5:1;
+    fc.beginPath();fc.moveTo(A._sp[0],A._sp[1]);fc.lineTo(B._sp[0],B._sp[1]);fc.stroke()};
+  if(lineMode!=='off'&&showBr){fc.setLineDash([]);for(const s of data.stars){const A=s.p&&byId.get(s.p);if(A&&A!==s)seg(A,s,A.id,s.id)}}
+  if(lineMode!=='off'&&showRel){fc.setLineDash([3,5]);for(const[a,b]of data.links){const A=byId.get(a),B=byId.get(b);if(A&&B)seg(A,B,a,b)}fc.setLineDash([])}
   if(linkFrom&&mouse){const A=find(linkFrom);if(A&&A._sp){fc.setLineDash([4,5]);fc.strokeStyle='rgba(255,201,138,.8)';
     fc.beginPath();fc.moveTo(A._sp[0],A._sp[1]);fc.lineTo(mouse.x,mouse.y);fc.stroke();fc.setLineDash([])}}
+  // 잇기 손잡이
+  const S0=sel&&sel!=='core'?byId.get(sel):null;
+  if(linkDrag&&S0&&S0._sp){fc.setLineDash([4,5]);fc.strokeStyle='rgba(255,201,138,.9)';fc.lineWidth=1.5;fc.beginPath();fc.moveTo(S0._sp[0],S0._sp[1]);fc.lineTo(linkDrag.x,linkDrag.y);fc.stroke();fc.setLineDash([]);
+    const T=linkDrag.to==='core'?{_sp:proj(0,0)}:linkDrag.to?byId.get(linkDrag.to):null;
+    if(T&&T._sp){fc.strokeStyle='rgba(255,201,138,.9)';fc.beginPath();fc.arc(T._sp[0],T._sp[1],16,0,6.2832);fc.stroke()}
+    else{fc.fillStyle='rgba(255,201,138,.85)';fc.beginPath();fc.arc(linkDrag.x,linkDrag.y,4,0,6.2832);fc.fill()}}
+  else{const h=handlePos();if(h){fc.fillStyle='rgba(14,18,34,.85)';fc.strokeStyle='rgba(255,201,138,.9)';fc.lineWidth=1.25;fc.beginPath();fc.arc(h[0],h[1],9,0,6.2832);fc.fill();fc.stroke();
+    fc.strokeStyle='#FFC98A';fc.beginPath();fc.moveTo(h[0]-4,h[1]);fc.lineTo(h[0]+4,h[1]);fc.moveTo(h[0],h[1]-4);fc.lineTo(h[0],h[1]+4);fc.stroke()}}
   // 탄생 고리
   for(let i=rings.length-1;i>=0;i--){const r=rings[i],age=ns-r.t;if(age>1.4){rings.splice(i,1);continue}
     const p=proj(r.x,r.y);fc.strokeStyle=`rgba(255,236,210,${(1-age/1.4)*0.8})`;fc.lineWidth=1.5;
@@ -890,7 +1108,7 @@ function drawFx(ns){
     el.style.transform=`translate(${(s._sp[0]+MSIZE[s.mag]*0.25).toFixed(1)}px,${(s._sp[1]-9).toFixed(1)}px)`;
     el.classList.toggle('show',show);el.classList.toggle('sel',s.id===sel)}
   const c=proj(0,0);coreLab.style.transform=`translate(calc(${c[0].toFixed(1)}px - 50%),${(c[1]-40).toFixed(1)}px)`;
-  coreLab.classList.toggle('show',true);
+  coreLab.classList.toggle('show',coreMode==='always'||sel==='core'||coreHover||(coreMode==='near'&&z>=1.6));coreLab.classList.toggle('hov',coreHover&&sel!=='core');
 }
 addEventListener('resize',resize);resize();
 chipsInit();
@@ -913,6 +1131,7 @@ const startCloud=()=>{if(window.CosmindCloud&&!startCloud.done){startCloud.done=
 if(window.CosmindCloud)startCloud();else{addEventListener('load',startCloud);setTimeout(()=>{if(!window.CosmindCloud)cloudUI('off','동기화는 앱이나 GitHub Pages 주소에서만 돼요')},4000)}
 if(migrated&&!stealth)setTimeout(()=>toast(`예전 마인드맵의 생각 ${data.stars.length}개를 별로 옮겨 왔어요`),1200);
 else if(!data.stars.length&&!stealth)setTimeout(()=>toast(matchMedia('(pointer: coarse)').matches?'빈 곳을 두 번 톡 하거나 ＋를 눌러 첫 별을 심어 보세요':'빈 곳을 더블클릭하거나 ＋ 별 심기를 눌러 첫 별을 심어 보세요'),2400);
+if(location.hash==='#cosmind-test')window.__t={proj,get data(){return data}};
 requestAnimationFrame(frame);
 if(!(window.CosmindNative&&CosmindNative.isApp)&&'serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();

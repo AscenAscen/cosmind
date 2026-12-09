@@ -97,13 +97,13 @@ function listen() {
         const r = ch.doc.data(), id = ch.doc.id, ru = +r.u || 0;
         const i = data.stars.findIndex((s) => s.id === id), s = i >= 0 ? data.stars[i] : null;
         if (r.del) {
-          if (s && (s.u || 0) <= ru) { data.stars.splice(i, 1); data.links = data.links.filter((l) => !l.includes(id)); n++; }
+          if (s && (s.u || 0) <= ru) { for (const k of data.stars) if (k.p === id) k.p = s.p || ''; data.stars.splice(i, 1); data.links = data.links.filter((l) => !l.includes(id)); n++; }
           if ((data.gone[id] || 0) < ru) data.gone[id] = ru;
           continue;
         }
         if ((data.gone[id] || 0) >= ru) continue;
         if (!s || (s.u || 0) < ru) {
-          const star = { id, text: String(r.text || ''), memo: String(r.memo || ''), kind: r.kind, mag: r.mag, x: +r.x || 0, y: +r.y || 0, t: +r.t || ru, u: ru };
+          const star = { id, text: String(r.text || ''), memo: String(r.memo || ''), kind: r.kind, mag: r.mag, x: +r.x || 0, y: +r.y || 0, t: +r.t || ru, u: ru, p: typeof r.p === 'string' ? r.p : '', o: +r.o || 0 };
           if (s) data.stars[i] = star; else data.stars.push(star);
           delete data.gone[id]; n++;
         }
@@ -146,7 +146,7 @@ async function push() {
   const ops = [];
   for (const s of data.stars) {
     const u = s.u || s.t || 0;
-    if (u > wm) { ops.push([doc(db, 'users', uid, 'stars', s.id), { text: s.text, memo: s.memo, kind: s.kind, mag: s.mag, x: s.x, y: s.y, t: s.t, u }]); max = Math.max(max, u); }
+    if (u > wm) { ops.push([doc(db, 'users', uid, 'stars', s.id), { text: s.text, memo: s.memo, kind: s.kind, mag: s.mag, x: s.x, y: s.y, t: s.t, u, p: s.p || '', o: s.o || 0 }]); max = Math.max(max, u); }
   }
   for (const [id, ts] of Object.entries(data.gone || {})) {
     if (ts > wm) { ops.push([doc(db, 'users', uid, 'stars', id), { del: true, u: ts }]); max = Math.max(max, ts); }
