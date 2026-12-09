@@ -178,6 +178,8 @@ input[type=checkbox]{width:18px;height:18px;accent-color:#cfe0ff}
     <label>회전 속도 <b id="rv"></b><input id="r" type="range" min="0" max="1" step="0.05" value="0"></label>
     <label>전체 은하 별 개수 <b id="nv"></b><input id="n" type="range" min="3000" max="24000" step="1000" value="12000"></label>
     <div class="two"><button class="btn" id="again" type="button">별 다시 모으기</button><button class="btn" id="reset" type="button">시점 초기화</button></div>
+    <button class="btn" id="resetAll" type="button">설정 처음으로</button>
+    <p class="note">보기 설정과 은하 모양만 처음으로 돌아가요. 내 별·메모·연결선·숨김 설정은 그대로예요.</p>
     <p class="mmh">숨김 모드</p>
     <p class="note">숨기면 내 별이 일반 별과 똑같이 보이고 글자·선·메뉴가 모두 사라져요. 다시 보려면 왼쪽 위 로고를 1.5초 꾹 누르세요.</p>
     <label class="ck"><input id="startHidden" type="checkbox"> 앱을 열 때 숨긴 채 시작</label>
@@ -749,12 +751,29 @@ $('pinSave').onclick=async()=>{const v=$('pinSet').value.trim();if(!/^[0-9]{4,8}
 $('pinClear').onclick=()=>{LS('cosmind-pin',null);msg('잠금 번호를 없앴어요.')};
 $('pinSet').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('pinSave').click()}});
 
+/* 보기 설정 저장 (이 기기에만) */
+const VKEY='cosmind-view';
+const VDEF=()=>({g:1,m:1,r:0,n:innerWidth<700?7000:12000,allLab:false,growth:true,spin:0,vr:{...HOME}});
+let view=VDEF();try{const o=JSON.parse(LS(VKEY)||'null');if(o&&typeof o==='object')view={...view,...o,vr:{...HOME,...(o.vr||{})}}}catch(e){}
+for(const k of['g','m','r','n'])if(isFinite(+view[k]))$(k).value=view[k];
+for(const k in HOME)if(!isFinite(+view.vr[k]))view.vr[k]=HOME[k];
+vr={...view.vr};cur={...view.vr};spin=+view.spin||0;
+allLab=!!view.allLab;$('allLab').checked=allLab;
+function setGrowth(v){growth=v;$('mode').textContent=growth?'내 별만':'전체 은하';$('mode').classList.toggle('on',!growth)}
+if(view.growth===false)setGrowth(false);
+let lastView='';
+function saveView(){const v={g:+$('g').value,m:+$('m').value,r:+$('r').value,n:+$('n').value,allLab,growth,spin:+(spin%6.2832).toFixed(4),
+  vr:Object.fromEntries(Object.entries(vr).map(([k,x])=>[k,+(+x).toFixed(4)]))};
+  const j=JSON.stringify(v);if(j!==lastView){lastView=j;LS(VKEY,j)}}
+setInterval(saveView,1500);addEventListener('pagehide',saveView);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveView()});
+addEventListener('cosmind-pause',saveView);
+
 /* 조절판 */
 const bind=(id,fn)=>{const el=$(id);const run=()=>fn(el.value);el.addEventListener('input',run);run()};
 bind('g',v=>{glow=+v;$('gv').textContent=Math.round(v*100)+'%'});
 bind('m',v=>{mstr=+v;$('mv').textContent=v==0?'끔':Math.round(v*100)+'%'});
 bind('r',v=>{speed=+v;$('rv').textContent=v==0?'멈춤':Math.round(v*100)+'%'});
-if(innerWidth<700)$('n').value=7000;
 let rebuildT;
 bind('n',v=>{$('nv').textContent=(+v).toLocaleString('ko-KR')+'개';clearTimeout(rebuildT);rebuildT=setTimeout(()=>{if(gl)build(+v)},buf?150:0)});
 
@@ -775,7 +794,17 @@ function drawPreviews(){const keep=shapeKey;
   setShape(keep)}
 markShape();
 $('panel').addEventListener('toggle',()=>{if($('panel').open&&!previewsDrawn){previewsDrawn=true;drawPreviews()}});
-$('allLab').onchange=e=>{allLab=e.target.checked};
+$('allLab').onchange=e=>{allLab=e.target.checked;saveView()};
+let resetArm=0;
+$('resetAll').onclick=()=>{const b=$('resetAll');
+  if(Date.now()-resetArm>3000){resetArm=Date.now();b.textContent='한 번 더 누르면 처음으로 돌아가요';b.classList.add('pri');
+    setTimeout(()=>{if(Date.now()-resetArm>=3000){b.textContent='설정 처음으로';b.classList.remove('pri')}},3100);return}
+  resetArm=0;b.textContent='설정 처음으로';b.classList.remove('pri');
+  const d=VDEF();for(const k of['g','m','r','n']){$(k).value=d[k];$(k).dispatchEvent(new Event('input'))}
+  allLab=false;$('allLab').checked=false;setGrowth(true);spin=0;vr={...HOME};
+  if(data.shape!=='six')commit(()=>{data.shape='six'});
+  saveView();toast('설정을 처음으로 돌렸어요')};
+
 const msg=t=>{$('msg').textContent=t};
 $('exp').onclick=()=>{const t=JSON.stringify(data);
   navigator.clipboard.writeText(t).then(()=>msg('복사했어요. 메모장 등에 붙여넣어 보관하세요.')).catch(()=>{$('imp').value=t;$('imp').select();msg('자동 복사가 막혀서 아래 칸에 넣어 두었어요. 직접 복사해 주세요.')})};
