@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "770638181591",
+    "project_id": "cosmind-74a07",
+    "storage_bucket": "cosmind-74a07.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:770638181591:android:a4890ad0bc63833c3aec92",
+        "android_client_info": {
+          "package_name": "kr.cosmind.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "770638181591-1jq24p969khas1gpjo1r2eet69r5pbre.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA5xa75HH8BGCyXdD5SlxizRhnWv6CBKec"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "770638181591-1jq24p969khas1gpjo1r2eet69r5pbre.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
