@@ -20,8 +20,6 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - uses: android-actions/setup-android@v3
-
       - name: 빌드 (서명 키 → 패키지 설치 → 준비 → APK)
         run: |
           set -o pipefail
