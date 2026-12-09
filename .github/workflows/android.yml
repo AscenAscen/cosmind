@@ -25,6 +25,9 @@ jobs:
       - name: 1) 패키지 설치
         run: npm ci
 
+      - name: 0) 고정 서명 키 준비
+        run: mkdir -p ~/.android && cp keystore/cosmind-debug.keystore ~/.android/debug.keystore
+
       - name: 2) 안드로이드 프로젝트·아이콘 준비
         run: npm run prepare:native
 
