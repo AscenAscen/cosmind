@@ -121,6 +121,7 @@ body.stealth .acts,body.stealth #list,body.stealth #card,body.stealth #hint,body
 .chip{min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:transparent;display:flex;align-items:center;gap:6px;font-size:14px}
 .chip i{width:8px;height:8px;border-radius:50%}
 .chip[aria-pressed=true]{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.4)}
+.magrow{display:flex;align-items:center;gap:10px}.magrow input{flex:1}.mlab{font-size:12px;color:var(--mute);white-space:nowrap}#magDot{width:28px;height:28px;flex:none;border-radius:50%;display:grid;place-items:center}
 #memo{width:100%;min-height:110px;resize:vertical;font:15px/1.6 'Noto Sans KR',-apple-system,'Apple SD Gothic Neo',system-ui,sans-serif;background:rgba(255,255,255,.05);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px}
 #links{display:grid;gap:4px}
 #links div{display:flex;align-items:center;gap:6px}
@@ -135,7 +136,7 @@ body.stealth .acts,body.stealth #list,body.stealth #card,body.stealth #hint,body
   <div class="hd"><span id="cardK">별 정보</span><button class="x" id="close" aria-label="닫기">✕</button></div>
   <input id="ttl" maxlength="80" placeholder="어떤 생각인가요?" aria-label="별 제목">
   <div class="fl" id="kindF"><span>종류 (별 색)</span><div class="chips" id="kinds"></div></div>
-  <div class="fl" id="magF"><span>밝기 (중요도)</span><div class="chips" id="mags"></div></div>
+  <div class="fl" id="magF"><span>밝기 (중요도) · <b id="magName" style="color:var(--ink);font-weight:500"></b></span><div class="magrow"><span class="mlab">밝게</span><input id="magR" type="range" min="1" max="6" step="1" aria-label="별 밝기 1~6등성"><span class="mlab">은하에 숨게</span><i id="magDot" aria-hidden="true"></i></div></div>
   <label class="fl" id="memoF"><span>메모</span><textarea id="memo" placeholder="자세한 생각을 적어 두세요"></textarea></label>
   <div class="fl" id="linkF"><span>연결된 별</span><div id="links"></div><button class="btn" id="link">＋ 다른 별과 연결</button></div>
   <div class="row" id="footF"><span id="made"></span></div>
@@ -380,14 +381,16 @@ const KEY='cosmind-data-v2',OLD='galaxy-mindmap-v1';
 const KINDS=[{k:'thought',n:'생각',h:'#F4F6FB'},{k:'todo',n:'할 일',h:'#FFC98A'},{k:'idea',n:'아이디어',h:'#9DBDFF'},{k:'feel',n:'감정',h:'#FF9AD5'},{k:'memory',n:'기억',h:'#7EF0D4'}];
 const KC=Object.fromEntries(KINDS.map(o=>[o.k,o.h]));
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
-const MAGS=[{m:1,n:'1등성 · 아주 중요'},{m:2,n:'2등성'},{m:3,n:'3등성 · 가벼운 생각'}];
-const MSIZE={1:24,2:16,3:11};
+const MAGN=['','1등성 · 아주 중요','2등성 · 중요','3등성 · 가벼운 생각','4등성 · 스쳐 간 생각','5등성 · 조용히 둘 생각','6등성 · 숨겨 둘 생각'];
+const MSIZE={1:24,2:16,3:11,4:9,5:7,6:6};
+// 4·5등성은 종류 색을 옅게, 6등성은 은하 별과 똑같이
+const MFADE={1:0,2:0,3:0,4:0.5,5:0.85,6:1},MALPHA={1:1.7,2:1.7,3:1.7,4:1.3,5:1.05,6:0.92};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 function clean(o){
   if(!o||typeof o!=='object')return null;
   const stars=(Array.isArray(o.stars)?o.stars:[]).filter(s=>s&&typeof s.id==='string').map(s=>({
     id:s.id.slice(0,40),text:String(s.text??'').slice(0,80)||'이름 없는 별',memo:String(s.memo??'').slice(0,4000),
-    kind:KC[s.kind]?s.kind:'thought',mag:[1,2,3].includes(s.mag)?s.mag:2,
+    kind:KC[s.kind]?s.kind:'thought',mag:[1,2,3,4,5,6].includes(s.mag)?s.mag:2,
     x:Math.max(-1.2,Math.min(1.2,+s.x||0)),y:Math.max(-1.2,Math.min(1.2,+s.y||0)),t:+s.t||Date.now(),u:+s.u||+s.t||Date.now()}));
   const ids=new Set(stars.map(s=>s.id));
   const links=(Array.isArray(o.links)?o.links:[]).filter(l=>Array.isArray(l)&&ids.has(l[0])&&ids.has(l[1])&&l[0]!==l[1]).map(l=>[l[0],l[1]]);
@@ -456,7 +459,7 @@ function rng(seed){let a=seed;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a
 function rebuildDust(){
   if(!gl)return;const arr=[];
   for(const s of data.stars){
-    const R=rng(hash(s.id)),n=22+(4-s.mag)*10,[i,dist]=nearestIdx(s.x,s.y),onArm=dist<0.08;
+    const R=rng(hash(s.id)),n=s.mag<=3?22+(4-s.mag)*10:s.mag===4?14:s.mag===5?6:0,[i,dist]=nearestIdx(s.x,s.y),onArm=dist<0.08;
     const T=[-N[i][1],N[i][0]],Nn=N[i],b=born.get(s.id)??-100;
     for(let k=0;k<n;k++){
       let x,y;if(onArm){const al=gauss(R)*0.04,ac=gauss(R)*0.013;x=s.x+T[0]*al+Nn[0]*ac;y=s.y+T[1]*al+Nn[1]*ac}
@@ -503,8 +506,15 @@ function chipsInit(){
   $('kinds').innerHTML='';for(const o of KINDS){const b=document.createElement('button');b.type='button';b.className='chip';b.dataset.k=o.k;
     const i=document.createElement('i');i.style.background=o.h;b.append(i,document.createTextNode(o.n));
     b.onclick=()=>{const s=find(sel);if(s&&s.kind!==o.k)commit(()=>{s.kind=o.k})};$('kinds').append(b)}
-  $('mags').innerHTML='';for(const o of MAGS){const b=document.createElement('button');b.type='button';b.className='chip';b.dataset.m=o.m;b.textContent=o.n;
-    b.onclick=()=>{const s=find(sel);if(s&&s.mag!==o.m)commit(()=>{s.mag=o.m})};$('mags').append(b)}
+  const mr=$('magR');
+  mr.addEventListener('input',()=>{const s=find(sel);if(!s)return;if(!typing){pushHist();typing=true}s.mag=+mr.value;magPreview(s);rebuildDust();const l=labs.get(s.id);if(l)l.className='lab m'+s.mag});
+  mr.addEventListener('change',()=>{typing=false;save();render()});
+}
+function magPreview(s){
+  const m=s.mag,c=rgb(KC[s.kind]),f=MFADE[m],w=[0.92,0.93,0.95],mix=c.map((v,i)=>Math.round((v*(1-f)+w[i]*f)*255));
+  const px=[0,20,15,11,8,6,5][m],d=$('magDot');
+  d.style.background=`radial-gradient(circle,rgb(${mix}) 0 ${px/3}px,rgba(${mix},.35) ${px/2}px,transparent ${px}px)`;
+  $('magName').textContent=MAGN[m];
 }
 function renderCard(){
   const card=$('card');document.body.classList.toggle('carding',!!sel);if(!sel){card.classList.remove('on');return}
@@ -516,7 +526,7 @@ function renderCard(){
   if(isCore)return;
   if(document.activeElement!==$('memo'))$('memo').value=s.memo;
   for(const b of $('kinds').children)b.setAttribute('aria-pressed',b.dataset.k===s.kind);
-  for(const b of $('mags').children)b.setAttribute('aria-pressed',+b.dataset.m===s.mag);
+  if(document.activeElement!==$('magR'))$('magR').value=s.mag;magPreview(s);
   const d=new Date(s.t);$('made').textContent=`심은 날 ${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`;
   const box=$('links');box.textContent='';
   const others=data.links.filter(l=>l.includes(s.id)).map(l=>find(l[0]===s.id?l[1]:l[0])).filter(Boolean);
@@ -733,9 +743,10 @@ function frame(now){
         if(stealth){const R=rng(hash(s.id)+7),c=R()<0.55?[1,0.98,0.95]:color(R),ang=R()*6.2832,rr=1.4+R()*1.8;
           // 위장: 은하의 밝은 별과 같은 색·크기·등장 방식
           starArr.set([s.x,s.y,gauss(R)*0.025,Math.cos(ang)*rr,Math.sin(ang)*rr,(R()-.5)*2,c[0],c[1],c[2],0.85+R()*0.15,5+R()*R()*9,R(),0.05+R()*0.9],k*STRIDE);k++;continue}
-        const c=rgb(KC[s.kind]),b=born.get(s.id),age=b==null?99:ns-b;
-        const sz=MSIZE[s.mag]*(s.id===sel?1.5:s.id===hover||s.id===linkFrom||found.has(s.id)?1.35:1)*(1+2.5*Math.exp(-age*2.5));
-        starArr.set([s.x,s.y,0,s.x,s.y,0,c[0],c[1],c[2],1.7,sz,(hash(s.id)%1000)/1000,-1e4],k*STRIDE);k++}
+        const b=born.get(s.id),age=b==null?99:ns-b,R=rng(hash(s.id)+7),gc=R()<0.55?[1,0.98,0.95]:color(R),kc=rgb(KC[s.kind]),f=MFADE[s.mag];
+        const c=kc.map((v,i)=>v*(1-f)+gc[i]*f),base=s.mag===6?5+R()*R()*9:MSIZE[s.mag];
+        const sz=base*(s.id===sel?1.5:s.id===hover||s.id===linkFrom||found.has(s.id)?1.35:1)*(1+2.5*Math.exp(-age*2.5));
+        starArr.set([s.x,s.y,0,s.x,s.y,0,c[0],c[1],c[2],s.mag===6?0.85+R()*0.15:MALPHA[s.mag],sz,(hash(s.id)%1000)/1000,-1e4],k*STRIDE);k++}
       if(!starBuf)starBuf=gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER,starBuf);gl.bufferData(gl.ARRAY_BUFFER,starArr.subarray(0,k*STRIDE),gl.DYNAMIC_DRAW);
       bindAttrs(starBuf);gl.uniform1f(U.form,stealth?form:1e4);gl.drawArrays(gl.POINTS,0,k)}
@@ -752,8 +763,9 @@ function drawFx(ns){
   // 연결선
   fc.lineCap='round';
   for(const[a,b]of data.links){const A=find(a),B=find(b);if(!A||!B||!A._sp||!B._sp)continue;
-    const hot=sel&&(a===sel||b===sel);
-    fc.strokeStyle=hot?'rgba(220,232,255,.7)':'rgba(200,214,255,.28)';fc.lineWidth=hot?1.4:1;
+    const hot=sel&&(a===sel||b===sel),near=hot||a===hover||b===hover,dim=Math.max(A.mag,B.mag);
+    if(dim===6&&!near)continue;
+    fc.strokeStyle=hot?'rgba(220,232,255,.7)':`rgba(200,214,255,${dim===5&&!near?.12:.28})`;fc.lineWidth=hot?1.4:1;
     fc.beginPath();fc.moveTo(A._sp[0],A._sp[1]);fc.lineTo(B._sp[0],B._sp[1]);fc.stroke()}
   if(linkFrom&&mouse){const A=find(linkFrom);if(A&&A._sp){fc.setLineDash([4,5]);fc.strokeStyle='rgba(255,201,138,.8)';
     fc.beginPath();fc.moveTo(A._sp[0],A._sp[1]);fc.lineTo(mouse.x,mouse.y);fc.stroke();fc.setLineDash([])}}
@@ -764,7 +776,7 @@ function drawFx(ns){
   // 이름표
   const z=cur.z;
   for(const s of data.stars){const el=labs.get(s.id);if(!el||!s._sp)continue;
-    const show=allLab||found.has(s.id)||s.id===sel||s.id===hover||s.id===linkFrom||(s.mag===1&&z>=1.5)||(s.mag===2&&z>=2.3)||z>=3.4;
+    const show=found.has(s.id)||s.id===sel||s.id===hover||s.id===linkFrom||(s.mag<=5&&(allLab||[0,1.5,2.3,3.4,4.5,6.5][s.mag]<=z));
     el.style.transform=`translate(${(s._sp[0]+MSIZE[s.mag]*0.25).toFixed(1)}px,${(s._sp[1]-9).toFixed(1)}px)`;
     el.classList.toggle('show',show);el.classList.toggle('sel',s.id===sel)}
   const c=proj(0,0);coreLab.style.transform=`translate(calc(${c[0].toFixed(1)}px - 50%),${(c[1]-40).toFixed(1)}px)`;
