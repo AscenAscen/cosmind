@@ -120,6 +120,7 @@ function listen() {
       if ((+r.mu || 0) <= (data.mu || 0)) return 0;
       data.center = String(r.center || '생각정리');
       try { data.links = JSON.parse(r.links || '[]'); } catch (e) {}
+      if (typeof r.shape === 'string') data.shape = r.shape;
       data.mu = +r.mu;
       return 1;
     });
@@ -150,7 +151,7 @@ async function push() {
   for (const [id, ts] of Object.entries(data.gone || {})) {
     if (ts > wm) { ops.push([doc(db, 'users', uid, 'stars', id), { del: true, u: ts }]); max = Math.max(max, ts); }
   }
-  if ((data.mu || 0) > wm) { ops.push([doc(db, 'users', uid, 'meta', 'main'), { center: data.center, links: JSON.stringify(data.links), mu: data.mu }]); max = Math.max(max, data.mu); }
+  if ((data.mu || 0) > wm) { ops.push([doc(db, 'users', uid, 'meta', 'main'), { center: data.center, links: JSON.stringify(data.links), shape: data.shape || 'six', mu: data.mu }]); max = Math.max(max, data.mu); }
   if (!ops.length) { pushing = false; status(navigator.onLine === false ? 'offline' : 'ok', navigator.onLine === false ? '인터넷이 연결되면 맞춰요' : '맞춰졌어요'); return; }
   status('sync', `올리는 중… (${ops.length})`);
   try {
