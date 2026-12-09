@@ -22,25 +22,42 @@ jobs:
 
       - uses: android-actions/setup-android@v3
 
-      - name: 1) 패키지 설치
-        run: npm ci
-
-      - name: 0) 고정 서명 키 준비
-        run: mkdir -p ~/.android && cp keystore/cosmind-debug.keystore ~/.android/debug.keystore
-
-      - name: 2) 안드로이드 프로젝트·아이콘 준비
-        run: npm run prepare:native
-
-      - name: 3) APK 만들기
-        working-directory: android
+      - name: 빌드 (서명 키 → 패키지 설치 → 준비 → APK)
         run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          set -o pipefail
+          (
+            set -e
+            echo "===== 0) 서명 키 준비"
+            mkdir -p ~/.android
+            cp keystore/cosmind-debug.keystore ~/.android/debug.keystore
+            echo "===== 1) 패키지 설치"
+            npm ci
+            echo "===== 2) 안드로이드 프로젝트·아이콘 준비"
+            npm run prepare:native
+            echo "===== 3) APK 만들기"
+            cd android
+            chmod +x gradlew
+            ./gradlew assembleDebug --no-daemon --stacktrace
+            cd ..
+            cp android/app/build/outputs/apk/debug/app-debug.apk Cosmind.apk
+          ) 2>&1 | tee build.log
 
-      - name: 4) APK 내려받기 준비
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk Cosmind.apk
+      - name: 실패 원인을 요약 화면에 보여 주기
+        if: failure()
+        run: |
+          {
+            echo "## 실패한 단계와 마지막 기록"
+            echo '```'
+            grep "^=====" build.log | tail -n 1
+            echo "..."
+            tail -n 60 build.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: Cosmind-android-apk
-          path: Cosmind.apk
+          path: |
+            Cosmind.apk
+            build.log
