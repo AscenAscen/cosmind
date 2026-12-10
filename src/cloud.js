@@ -126,6 +126,7 @@ function listen() {
       if (typeof r.shape === 'string') data.shape = r.shape;
       if (typeof r.kinds === 'string') { try { const k = JSON.parse(r.kinds); if (Array.isArray(k)) data.kinds = k; } catch (e) {} }
       if (typeof r.cons === 'string') { try { const k = JSON.parse(r.cons); if (Array.isArray(k)) data.cons = k; } catch (e) {} }
+      if (typeof r.ltypes === 'string') { try { const k = JSON.parse(r.ltypes); if (Array.isArray(k)) data.ltypes = k; } catch (e) {} }
       data.mu = +r.mu;
       return 1;
     });
@@ -161,7 +162,7 @@ async function push() {
   for (const [id, ts] of Object.entries(data.gone || {})) {
     if (ts > wm) { ops.push([doc(db, ...B, 'stars', id), { del: true, u: ts }]); max = Math.max(max, ts); }
   }
-  if ((data.mu || 0) > wm) { ops.push([doc(db, ...B, 'meta', 'main'), { center: data.center, links: JSON.stringify(data.links), shape: data.shape || 'six', kinds: JSON.stringify(data.kinds || []), cons: JSON.stringify(data.cons || []), mu: data.mu }]); max = Math.max(max, data.mu); }
+  if ((data.mu || 0) > wm) { ops.push([doc(db, ...B, 'meta', 'main'), { center: data.center, links: JSON.stringify(data.links), shape: data.shape || 'six', kinds: JSON.stringify(data.kinds || []), cons: JSON.stringify(data.cons || []), ltypes: JSON.stringify(data.ltypes || []), mu: data.mu }]); max = Math.max(max, data.mu); }
   const G = app.galaxies, gk = GWM(uid); let gwm = 0; try { gwm = +localStorage.getItem(gk) || 0; } catch (e) {}
   const gu = G && G.u > gwm ? G.u : 0;
   if (gu) ops.push([doc(db, 'users', uid, 'meta', 'galaxies'), { list: JSON.stringify(G.list), u: gu }]);

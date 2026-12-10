@@ -81,7 +81,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   </div>
 </header>
 <style>
-body.stealth .acts,body.stealth #galBtn,body.stealth #ttBar,body.stealth #pick,body.stealth #bulk,body.stealth #mini,body.stealth #cmd,body.stealth #mod,body.stealth #list,body.stealth #card,body.stealth #hint,body.stealth #panel,body.stealth #count,body.stealth #labels,body.stealth #fx{display:none!important}
+body.stealth .acts,body.stealth #pvBar,body.stealth #galBtn,body.stealth #ttBar,body.stealth #pick,body.stealth #bulk,body.stealth #mini,body.stealth #cmd,body.stealth #mod,body.stealth #list,body.stealth #card,body.stealth #hint,body.stealth #panel,body.stealth #count,body.stealth #labels,body.stealth #fx{display:none!important}
 .brand{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:default}
 #pin{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);padding:22px;display:none;flex-direction:column;gap:12px;width:min(300px,calc(100vw - 24px));z-index:9}
 #pin.on{display:flex}
@@ -92,6 +92,7 @@ body.stealth .acts,body.stealth #galBtn,body.stealth #ttBar,body.stealth #pick,b
 <div id="pick" class="glass" role="dialog" aria-label="잇는 방법 고르기"><p id="pickT"></p><button class="btn" id="pkChild" type="button"></button><button class="btn" id="pkUp" type="button"></button><button class="btn" id="pkRel" type="button">관련선으로 잇기</button><button class="btn" id="pkNo" type="button">취소</button></div>
 <div id="bulk" class="glass" hidden><b id="bulkN"></b><select id="bKind" class="tin" aria-label="종류 바꾸기"></select><select id="bMag" class="tin" aria-label="밝기 바꾸기"><option value="">밝기</option><option value="1">1등성</option><option value="2">2등성</option><option value="3">3등성</option><option value="4">4등성</option><option value="5">5등성</option><option value="6">6등성</option></select><button class="btn" id="bMerge" type="button">합치기</button><button class="btn" id="bCons" type="button">별자리로</button><button class="btn" id="bDel" type="button">지우기</button><button class="btn" id="bClear" type="button">고르기 끝</button></div>
 <div id="ttBar" class="glass" hidden><b id="ttLab"></b><input id="ttR" type="range" aria-label="시간 여행: 이 날까지 심은 별만 보기"><button class="btn" id="ttX" type="button">닫기</button></div>
+<div id="pvBar" class="glass" hidden><b id="pvT"></b><button class="btn pri" id="pvOk" type="button">적용</button><button class="btn" id="pvNo" type="button">취소</button></div>
 <canvas id="mini" width="300" height="224" aria-label="미니맵: 누르면 그곳으로 가요" hidden></canvas>
 <div id="cmd" class="glass" role="dialog" aria-label="명령 창"><input id="cmdIn" class="tin" placeholder="무엇을 할까요? 명령이나 별 이름" autocomplete="off"><div id="cmdL" role="listbox"></div></div>
 <div id="mod" class="glass" role="dialog" aria-modal="true"><div class="hd"><b id="modT"></b><button class="x" id="modX" type="button" aria-label="닫기">✕</button></div><div id="modB"></div></div>
@@ -211,6 +212,9 @@ input[type=checkbox]{width:18px;height:18px;accent-color:#cfe0ff}
 .rows textarea{width:100%;font:13px/1.4 ui-monospace,monospace;background:rgba(255,255,255,.06);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
 .mmh{margin:4px 0 0;font-weight:500;color:var(--ink)}.note{margin:0;font-size:13px;color:var(--mute)}.note:empty{display:none}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#pvBar{position:fixed;left:50%;top:calc(74px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:8px;align-items:center;padding:8px 12px;z-index:7}
+#pvBar b{font-weight:500;font-size:14px;padding-right:4px}
+.lts{width:auto!important;max-width:88px;padding:4px 6px!important;font-size:13px!important;flex:none}
 .left{display:flex;gap:8px;align-items:center;pointer-events:none}.left>*{pointer-events:auto}
 #galBtn{max-width:180px;overflow:hidden;text-overflow:ellipsis;min-height:46px;border-radius:14px}
 @media(max-width:600px){#galBtn{max-width:84px;padding:0 8px;font-size:13px;min-height:40px}}
@@ -288,9 +292,17 @@ body[data-theme=mono] #sky,body[data-theme=mono] #fx,body[data-theme=mono] #core
     <div id="marks" class="marks"></div>
     <div class="two"><input id="markN" class="tin" placeholder="책갈피 이름" maxlength="16" autocomplete="off"><button class="btn" id="markAdd" type="button">지금 시점 저장</button></div>
     <p class="mmh">자동 정렬</p>
-    <label>정렬 방식<select id="arrMode" class="tin"><option value="arm">은하 팔 따라 (추천)</option><option value="radial">방사형</option><option value="tree">나무형</option><option value="rings">동심원</option><option value="cluster">무리 짓기</option></select></label>
+    <label>정렬 방식<select id="arrMode" class="tin">
+      <optgroup label="가지 모양"><option value="arm">은하 팔 따라 (추천)</option><option value="mind">좌우 마인드맵</option><option value="radial">방사형</option><option value="tree">나무형 (가로)</option><option value="vtree">세로 나무</option><option value="rings">동심원</option></optgroup>
+      <optgroup label="기준으로 모으기"><option value="time">시간순 띠 (심은 날짜)</option><option value="due">마감 띠</option><option value="kind">종류별 무리</option><option value="mag">밝기별 고리</option><option value="spiral">나선 순서 (심은 순서)</option><option value="cons">별자리끼리 모으기</option><option value="cluster">무리 짓기 (이어진 별끼리)</option></optgroup>
+      <optgroup label="살짝만"><option value="relax">겹침만 풀기</option></optgroup></select></label>
+    <label>간격 <b id="gapV"></b><input id="arrGap" type="range" min="0.6" max="1.6" step="0.05" value="1"></label>
+    <label>자연스럽게 흩뜨리기 <b id="jitV"></b><input id="arrJit" type="range" min="0" max="1" step="0.05" value="0.3"></label>
+    <label class="ck"><input id="arrPrev" type="checkbox"> 미리보기 후 적용</label>
     <div class="two"><button class="btn" id="arrAll" type="button">전체 정렬</button><button class="btn" id="arrSel" type="button">고른 별의 가지만</button></div>
-    <p class="note">별들이 1초 동안 스르르 자리를 잡아요. 마음에 안 들면 되돌리기를 누르세요. '정렬할 때 고정'을 켠 별은 움직이지 않아요.</p>
+    <p class="note">별들이 1초 동안 스르르 자리를 잡아요. 마음에 안 들면 되돌리기를 누르세요. '정렬할 때 고정'을 켠 별은 움직이지 않아요. 반듯한 모양일수록 숨김 모드에서 티가 나니 흩뜨리기를 조금 남겨 두세요.</p>
+    <p class="note" style="color:var(--ink)">배치 저장 칸 (이 은하, 이 기기)</p>
+    <div id="slots" class="marks"></div>
     <p class="mmh">별 종류와 색</p>
     <div id="kindList" class="klist"></div>
     <label>종류 이름<input id="kName" class="tin" maxlength="12" placeholder="예: 회사, 건강, 책" autocomplete="off"></label>
@@ -306,6 +318,22 @@ body[data-theme=mono] #sky,body[data-theme=mono] #fx,body[data-theme=mono] #core
     <label>연결선 보기<select id="lineSel" class="tin"><option value="near">선택한 별 주변만</option><option value="all">모두 보기</option><option value="off">숨기기</option></select></label>
     <label class="ck"><input id="showBr" type="checkbox"> 가지 선(실선) 보기</label>
     <label class="ck"><input id="showRel" type="checkbox"> 관련선(점선) 보기</label>
+    <p class="mmh">선 꾸미기</p>
+    <label>선 색<select id="lnColor" class="tin"><option value="root">가지 뿌리 별 색 따라 (추천)</option><option value="grad">그라데이션 (위 별 → 아래 별)</option><option value="depth">은빛, 깊을수록 옅게</option><option value="silver">은빛 하나로</option></select></label>
+    <label>선 모양<select id="lnShape" class="tin"><option value="curve">부드러운 곡선 (추천)</option><option value="straight">직선</option><option value="elbow">꺾은선</option><option value="dot">점선</option><option value="dash">긴 점선</option><option value="beads">별가루 점</option></select></label>
+    <label>선 진하기 <b id="lnAv"></b><input id="lnAlpha" type="range" min="0.3" max="1.6" step="0.05" value="1"></label>
+    <label class="ck"><input id="lnDepth" type="checkbox"> 뿌리 쪽은 굵게, 끝으로 갈수록 가늘게</label>
+    <label class="ck"><input id="lnArrow" type="checkbox"> 상위 → 하위 방향 화살표</label>
+    <label class="ck"><input id="lnGlow" type="checkbox"> 선 빛 번짐</label>
+    <label class="ck"><input id="lnFlow" type="checkbox"> 고른 별의 선에 흐르는 빛</label>
+    <label class="ck"><input id="lnAnim" type="checkbox"> 새로 이은 선이 그려지는 효과</label>
+    <p class="mmh">관련선 종류</p>
+    <div id="ltList" class="klist"></div>
+    <label>새 종류 이름<input id="ltName" class="tin" maxlength="10" placeholder="예: 근거, 다음 단계" autocomplete="off"></label>
+    <div class="two"><select id="ltShape" class="tin" aria-label="새 종류 선 모양"><option value="curve">곡선</option><option value="straight">직선</option><option value="elbow">꺾은선</option><option value="dot">점선</option><option value="dash">긴 점선</option><option value="beads">별가루 점</option></select><label class="ck"><input id="ltArrow" type="checkbox"> 화살표</label></div>
+    <div id="ltPal" class="pal" role="radiogroup" aria-label="관련선 색"></div>
+    <button class="btn" id="ltAdd" type="button">관련선 종류 추가</button>
+    <p class="note">별 카드의 관련선 줄에서 종류를 고르면 그 색·모양으로 그려져요. 직접 만든 종류는 눌러서 지울 수 있어요.</p>
     <p class="mmh">가운데 주제</p>
     <label>문구<input id="centerIn" class="tin" maxlength="40" autocomplete="off"></label>
     <label>글자 보이기<select id="coreMode" class="tin"><option value="near">가까이 갈 때만</option><option value="always">항상 보기</option><option value="off">숨기기 (빛만 남겨요)</option></select></label>
@@ -642,6 +670,9 @@ function saveGal(touch){if(touch)gal.u=Date.now();try{localStorage.setItem(GKEY,
 let decoy=false,realData=null; // 가짜 은하
 let KEY=keyOf(gal.cur);const OLD='galaxy-mindmap-v1';
 const KINDS=[{k:'thought',n:'생각',h:'#F4F6FB'},{k:'todo',n:'할 일',h:'#FFC98A'},{k:'idea',n:'아이디어',h:'#9DBDFF'},{k:'feel',n:'감정',h:'#FF9AD5'},{k:'memory',n:'기억',h:'#7EF0D4'}];
+const LSHAPES=['curve','straight','elbow','dot','dash','beads'];
+const LT0=[{k:'cause',n:'원인',h:'#FF6B5E',shape:'straight',arrow:true},{k:'ref',n:'참고',h:'#9DBDFF',shape:'dash',arrow:false},{k:'oppo',n:'반대',h:'#FFC98A',shape:'elbow',arrow:false},{k:'sim',n:'비슷함',h:'#7EF0D4',shape:'curve',arrow:false}];
+const allLT=()=>[...LT0,...((data&&data.ltypes)||[])];
 const PAL=[['#F4F6FB','별빛 흰색'],['#FFD76A','금빛'],['#FFC98A','노을 주황'],['#FF6B5E','붉은 거성'],['#FFA08C','산호'],['#FF9AD5','분홍'],['#B58CFF','보라'],['#CBB8FF','라벤더'],
   ['#9DBDFF','푸른별'],['#7FD4FF','하늘'],['#3FC9C0','청록'],['#7EF0D4','민트'],['#B6F28A','연두'],['#F5F28A','레몬'],['#B8C0D0','은회색'],['#E8A33D','호박색']];
 let KC=Object.fromEntries(KINDS.map(o=>[o.k,o.h]));
@@ -667,10 +698,11 @@ function clean(o){
     rep:['d','w','m'].includes(s.rep)?s.rep:'',da:+s.da||0,lock:!!s.lock,
     h:(Array.isArray(s.h)?s.h:[]).filter(x=>x&&typeof x.text==='string').slice(0,5).map(x=>({t:+x.t||0,text:String(x.text).slice(0,80),memo:String(x.memo||'').slice(0,4000)}))}));
   const ids=new Set(stars.map(s=>s.id));
-  const links=(Array.isArray(o.links)?o.links:[]).filter(l=>Array.isArray(l)&&ids.has(l[0])&&ids.has(l[1])&&l[0]!==l[1]).map(l=>l[2]?[l[0],l[1],String(l[2]).slice(0,12)]:[l[0],l[1]]);
+  const links=(Array.isArray(o.links)?o.links:[]).filter(l=>Array.isArray(l)&&ids.has(l[0])&&ids.has(l[1])&&l[0]!==l[1]).map(l=>{const o=[l[0],l[1]],lb=l[2]?String(l[2]).slice(0,12):'',tp=typeof l[3]==='string'?l[3].slice(0,30):'';if(lb||tp)o.push(lb);if(tp)o.push(tp);return o});
+  const ltypes=(Array.isArray(o.ltypes)?o.ltypes:[]).filter(t=>t&&typeof t.k==='string'&&typeof t.n==='string'&&/^#[0-9a-fA-F]{6}$/.test(t.h)).slice(0,8).map(t=>({k:t.k.slice(0,30),n:t.n.slice(0,10),h:t.h.toUpperCase(),shape:LSHAPES.includes(t.shape)?t.shape:'curve',arrow:!!t.arrow}));
   const gone={};if(o.gone&&typeof o.gone==='object')for(const k of Object.keys(o.gone))if(!ids.has(k)&&+o.gone[k]>0)gone[k.slice(0,40)]=+o.gone[k];
   const cons=(Array.isArray(o.cons)?o.cons:[]).filter(c=>c&&typeof c.n==='string'&&Array.isArray(c.ids)).slice(0,40).map(c=>({id:String(c.id||uid()).slice(0,30),n:c.n.slice(0,20),ids:c.ids.filter(i=>ids.has(i)).slice(0,60)})).filter(c=>c.ids.length>=2);
-  return{center:String(o.center??'생각정리').slice(0,40)||'생각정리',stars,links,gone,mu:+o.mu||0,shape:SK[o.shape]?o.shape:'six',kinds,cons};
+  return{center:String(o.center??'생각정리').slice(0,40)||'생각정리',stars,links,gone,mu:+o.mu||0,shape:SK[o.shape]?o.shape:'six',kinds,cons,ltypes};
 }
 function fromOld(nodes){ // 예전 가지형 마인드맵 → 별
   if(!Array.isArray(nodes)||!nodes.find(n=>n&&n.id==='root'))return null;
@@ -707,7 +739,7 @@ function buildTree(){
   for(const s of data.stars){const p=s.p&&byId.has(s.p)?s.p:'';if(!kidsMap.has(p))kidsMap.set(p,[]);kidsMap.get(p).push(s)}
   for(const a of kidsMap.values())a.sort((x,y)=>(x.o||0)-(y.o||0)||x.t-y.t);
   secretSet=new Set();const sec=id=>{for(const c of kids(id))if(!secretSet.has(c.id)){secretSet.add(c.id);sec(c.id)}};for(const s of data.stars)if(s.lock&&!unlocked.has(s.id))sec(s.id);
-  topOf=new Map();const tw=(id,top)=>{for(const c of kids(id)){topOf.set(c.id,top||c);tw(c.id,top||c)}};tw('',null);
+  topOf=new Map();depthOf=new Map();const tw=(id,top,d)=>{for(const c of kids(id)){topOf.set(c.id,top||c);depthOf.set(c.id,d);tw(c.id,top||c,d+1)}};tw('',null,1);
   hiddenSet=new Set(secretSet);if(timeCut!=null)for(const s of data.stars)if(s.t>timeCut)hiddenSet.add(s.id);const hide=id=>{for(const c of kids(id)){if(!hiddenSet.has(c.id)){hiddenSet.add(c.id);hide(c.id)}}};for(const f of folds)if(byId.has(f))hide(f);
   deg=new Map();const inc=id=>deg.set(id,(deg.get(id)||0)+1);for(const s of data.stars)if(s.p&&byId.has(s.p)){inc(s.id);inc(s.p)}for(const l of data.links){inc(l[0]);inc(l[1])}
 }
@@ -719,7 +751,7 @@ function setParent(id,np){const s=find(id);if(!s||np===id||(np&&isAnc(id,np)))re
 // 바뀐 별에 '마지막 수정 시각'을 찍어 두면, 여러 기기 중 더 최근 것을 남길 수 있어요
 if(!data.gone)data.gone={};if(!data.mu)data.mu=0;
 const sigOf=s=>JSON.stringify([s.text,s.memo,s.kind,s.mag,Math.round(s.x*1e4),Math.round(s.y*1e4),s.t,s.p||'',s.o||0,!!s.pin,!!s.done,s.due||'',s.rep||'',s.da||0,!!s.lock,(s.h||[]).length,s.h&&s.h[0]?s.h[0].t:0]);
-const metaOf=()=>JSON.stringify([data.center,data.links,data.shape,data.kinds||[],data.cons||[]]);
+const metaOf=()=>JSON.stringify([data.center,data.links,data.shape,data.kinds||[],data.cons||[],data.ltypes||[]]);
 let sigs=new Map(),metaSig='';
 function resetSigs(){sigs=new Map(data.stars.map(s=>[s.id,sigOf(s)]));metaSig=metaOf()}
 resetSigs();
@@ -776,6 +808,8 @@ const nowS=()=>performance.now()/1000;
 let found=new Set(),sel=null,hover=null,linkFrom=null,planting=false,growth=true,allLab=false,lastCount=data.stars.length;
 let lineMode='near',showBr=true,showRel=true,coreMode='near',folds=new Set(),linkDrag=null,linkKind='child',coreHover=false;
 let theme='base',neb=false,consOn=true,metOn=true,cbAid=false,trip=null;
+let ready5=false,depthOf=new Map(),edgeBorn=new Map(),edgeKeys=null,preview=null,arrGap=1,arrJit=0.3,arrPrev=false;
+const LN0={color:'root',shape:'curve',alpha:1,depth:true,arrow:false,glow:false,flow:true,anim:true};let ln={...LN0};
 let multi=new Set(),multiMode=false,moveTree=true,pop=false,miniOn=true,vibOn=true,todayOn=true,twinkle=true,saveMode='auto',fontSz='m',lview='tree',fKinds=new Set(),fMag=6,focusOn=false,marks=[],focusSet=null,focusKey='',snapReq=false,navBack=[],navSkip=false,editBase=null;
 let seenMap={};try{seenMap=JSON.parse(localStorage.getItem('cosmind-seen')||'{}')||{}}catch(e){}
 const saveSeen=()=>{try{const k=Object.keys(seenMap);if(k.length>3000)for(const x of k.slice(0,k.length-3000))delete seenMap[x];localStorage.setItem('cosmind-seen',JSON.stringify(seenMap))}catch(e){}};
@@ -786,7 +820,7 @@ let stealth=LS('cosmind-stealth')==='1'||LS('cosmind-start-hidden')==='1';
 const labBox=$('labels'),labs=new Map();
 const coreLab=document.createElement('div');coreLab.className='lab core';const coreTxt=document.createElement('span'),coreHint=document.createElement('small');coreHint.textContent='눌러서 바꾸기';coreLab.append(coreTxt,coreHint);
 function render(){
-  if(!Array.isArray(data.kinds))data.kinds=[];refreshKinds();buildTree();rebuildDust();
+  if(!Array.isArray(data.kinds))data.kinds=[];refreshKinds();buildTree();trackEdges();rebuildDust();
   labBox.textContent='';labs.clear();
   for(const s of data.stars){const el=document.createElement('div');el.className='lab m'+s.mag+(s.done?' done':'');const fd=folds.has(s.id)?subtree(s.id).length:0;
     const lk=s.lock&&!unlocked.has(s.id),ln=lk?subtree(s.id).length:0;
@@ -795,7 +829,7 @@ function render(){
   const td=new Date().toDateString(),today=data.stars.filter(x=>new Date(x.t).toDateString()===td).length;
   $('count').textContent=data.stars.length?`별 ${data.stars.length}개`+(today?` · 오늘 ${today}`:''):'';
   $('undo').disabled=!hist.length;$('redo').disabled=!fut.length;
-  renderList();renderCard();if($('kindList'))renderKindList();if($('consL'))renderCons();
+  renderList();renderCard();if($('kindList'))renderKindList();if($('consL'))renderCons();if(ready5){renderLt();renderSlots()}
   const n=data.stars.length;
   if(n>lastCount)milestone(n);lastCount=n;
 }
@@ -937,7 +971,7 @@ function renderCard(){
   if(ks.length){sec(`하위 ${ks.length}`);for(const k of ks)line(k,[['빼기',k.text+' 을(를) 가지에서 빼기',()=>{commit(()=>{k.p='';k.o=nextO('')});toast('가지에서 뺐어요','되돌리기',()=>{undo();hideToast()})}]])}
   const rel=data.links.filter(l=>l.includes(s.id)).map(l=>find(l[0]===s.id?l[1]:l[0])).filter(Boolean);
   if(rel.length){sec(`관련선 ${rel.length}`);for(const o of rel){const L0=data.links.find(l=>l.includes(s.id)&&l.includes(o.id));line(o,[[L0&&L0[2]?L0[2]:'이름',(L0&&L0[2]?'관련선 이름 고치기: ':'관련선에 이름 붙이기: ')+o.text,()=>nameLink(s.id,o.id)],['가지로',o.text+' 을(를) 이 별의 하위로',()=>linkStars(s.id,o.id,'child')],
-    ['✕',o.text+' 관련선 끊기',()=>commit(()=>{data.links=data.links.filter(l=>!(l.includes(s.id)&&l.includes(o.id)))}),'un']])}}
+    ['✕',o.text+' 관련선 끊기',()=>commit(()=>{data.links=data.links.filter(l=>!(l.includes(s.id)&&l.includes(o.id)))}),'un']]);ltSelect(s.id,o.id)}}
   $('adopt').hidden=!rel.length;
   const sib=kids(pid);$('outdent').disabled=!pid;$('indent').disabled=sib.indexOf(s)<=0;
   $('lsBox').hidden=linkFrom!==s.id;
@@ -1027,7 +1061,8 @@ function openPick(x,y,a,b){const A=find(a),B=find(b);if(!A||!B)return;
   pk.style.left=Math.max(8,Math.min(W-w-8,x+12))+'px';pk.style.top=Math.max(8,Math.min(H-h-8,y+12))+'px';setTimeout(()=>$('pkChild').focus(),20)}
 const closePick=()=>$('pick').classList.remove('on');
 /* ---------- 자동 정렬 ---------- */
-const ARRN={arm:'은하 팔 따라',radial:'방사형',tree:'나무형',rings:'동심원',cluster:'무리 짓기'};
+const ARRN={arm:'은하 팔 따라',mind:'좌우 마인드맵',radial:'방사형',tree:'나무형',vtree:'세로 나무',rings:'동심원',time:'시간순 띠',due:'마감 띠',kind:'종류별 무리',mag:'밝기별 고리',spiral:'나선 순서',cons:'별자리끼리 모으기',cluster:'무리 짓기',relax:'겹침만 풀기'};
+const ro=w=>{const c=w.charCodeAt(w.length-1)-0xAC00;return c>=0&&c<11172&&c%28&&c%28!==8?'으로':'로'};
 function jit(id,a){const R=rng(hash(id)+99);return[(R()-.5)*2*a,(R()-.5)*2*a]}
 function subtree(id){const out=[],w=p=>{for(const c of kids(p)){out.push(c);w(c.id)}};w(id);return out}
 function layout(mode,rootId){ // 결과: 별 id → [x,y]. rootId '' = 전체
@@ -1058,6 +1093,34 @@ function layout(mode,rootId){ // 결과: 별 id → [x,y]. rootId '' = 전체
       order.forEach(([c,d],k)=>{sv+=d===1?(k?ds+gap:0):ds*(order[k-1][1]<d?1.6:1);const v=Math.max(0,Math.min(span,sv));if(II.length>10)putI(c,d,at(v),k);else put(c,d,v,k)})}
     else{const[i0]=nearestIdx(ox,oy),sv=C[i0],ds=Math.min(0.04,0.5/Math.max(1,order.length)),back=sv+ds*order.length>L;
       order.forEach(([c,d],k)=>put(c,d,sv+(back?-1:1)*ds*(k+1),k))}}
+  else if(mode==='mind'){
+    const side=(list,sign,x0,y0)=>{const tot=list.reduce((a,c)=>a+LV(c.id),0),gy=rootId?0.05:Math.min(0.07,1.0/Math.max(1,tot)),sx=rootId?0.12:0.2,y00=y0-(tot-1)*gy/2;let li=0;
+      const go=(c,d)=>{let y;const k=kids(c.id);if(k.length){const ys=k.map(x=>go(x,d+1));y=(ys[0]+ys[ys.length-1])/2}else y=y00+gy*li++;T.set(c.id,[x0+sign*sx*d,y]);return y};for(const c of list)go(c,1)};
+    if(rootId)side(kids(rootId),ox>=0?1:-1,ox,oy);
+    else{const L1=[],R1=[];let wl=0,wr=0;for(const c of kids('')){const w=LV(c.id);if(wr<=wl){R1.push(c);wr+=w}else{L1.push(c);wl+=w}}side(R1,1,0.06,0);side(L1,-1,-0.06,0)}}
+  else if(mode==='vtree'){const D=Math.max(1,DM(rootId)),tot=LV(rootId),gx=rootId?0.06:Math.min(0.09,1.3/Math.max(1,tot)),sy=rootId?0.11:Math.min(0.22,0.95/D);
+    const y0=rootId?oy:-0.4-sy,x0=(rootId?ox:0)-(tot-1)*gx/2;let li=0;
+    const go=(id,d)=>{const xs=[];for(const c of kids(id)){let x;if(kids(c.id).length){const r=go(c.id,d+1);x=(r[0]+r[1])/2}else x=x0+gx*li++;T.set(c.id,[x,y0+sy*d]);xs.push(x)}return xs.length?[xs[0],xs[xs.length-1]]:[0,0]};go(rootId,1)}
+  else if(['time','due','kind','mag','spiral','cons'].includes(mode)){const K=rootId?0.4:1,cx=ox,cy=oy,S0=rootId?subtree(rootId):data.stars.slice(),W0=1.2*K;
+    const sun=(list,gx,gy)=>list.forEach((s,i)=>{const r=0.032*K*Math.sqrt(i+0.3),an=i*2.39996;T.set(s.id,[gx+Math.cos(an)*r,gy+Math.sin(an)*r])});
+    const ringOf=(n,j,R0)=>{const a=-Math.PI/2+j/n*6.2832;return[cx+Math.cos(a)*R0,cy+Math.sin(a)*R0*0.94]};
+    if(mode==='time'){const L0=S0.sort((a,b)=>a.t-b.t),n=L0.length;L0.forEach((s,i)=>T.set(s.id,[cx-W0/2+W0*(n>1?i/(n-1):0.5),cy+((i%3)-1)*0.07*K+(rootId?0.14:0)]))}
+    else if(mode==='due'){const A0=S0.filter(s=>s.due).sort((a,b)=>(a.done-b.done)||(a.due<b.due?-1:a.due>b.due?1:0)),B0=S0.filter(s=>!s.due).sort((a,b)=>a.t-b.t);
+      const row=(L0,y)=>{const n=L0.length;L0.forEach((s,i)=>T.set(s.id,[cx-W0/2+W0*(n>1?i/(n-1):0.5),cy+y+(i%2?0.05*K:0)]))};row(A0,rootId?0.1:-0.2);row(B0,rootId?0.26:0.22)}
+    else if(mode==='kind'){const g=new Map();for(const s of S0){if(!g.has(s.kind))g.set(s.kind,[]);g.get(s.kind).push(s)}const ks=[...allKinds().map(o=>o.k).filter(k=>g.has(k)),...[...g.keys()].filter(k=>!KC[k])];
+      ks.forEach((k,j)=>{const[gx,gy]=ringOf(ks.length,j,ks.length>1?0.36*K:0);sun(g.get(k).sort((a,b)=>a.mag-b.mag||a.t-b.t),gx,gy)})}
+    else if(mode==='mag'){const order=[],w=id=>{for(const c of kids(id)){order.push(c);w(c.id)}};w(rootId);
+      for(let m=1;m<=6;m++){const ring=order.filter(s=>s.mag===m),n=ring.length,r=(0.12+0.085*(m-1))*K;ring.forEach((s,i)=>{const a=-Math.PI/2+(i+0.5)/n*6.2832+m*0.4;T.set(s.id,[cx+Math.cos(a)*r,cy+Math.sin(a)*r*0.94])})}}
+    else if(mode==='spiral'){const L0=S0.sort((a,b)=>a.t-b.t),n=L0.length;
+      if(rootId)L0.forEach((s,i)=>{const th=i*0.75+0.6,r=0.03+0.022*Math.sqrt(i+1)*2;T.set(s.id,[cx+Math.cos(th)*r,cy+Math.sin(th)*r])});
+      else L0.forEach((s,i)=>{const j=idxAt(L*(0.08+0.87*(n>1?i/(n-1):0.5)));T.set(s.id,[P[j][0],P[j][1]])})}
+    else{const inS=new Set(S0.map(s=>s.id)),seen=new Set(),groups=(data.cons||[]).map(c=>c.ids.filter(id=>inS.has(id)&&!seen.has(id)&&(seen.add(id),true)).map(find).filter(Boolean)).filter(g=>g.length);
+      groups.forEach((g,j)=>{const[gx,gy]=ringOf(groups.length,j,groups.length>1?0.36*K:0);sun(g,gx,gy)})}}
+  else if(mode==='relax'){const S0=rootId?[R,...subtree(rootId)]:data.stars.slice(),n=S0.length,pos=S0.map(s=>[s.x,s.y]),fix=S0.map(s=>s.pin||s.id===rootId),md=0.045*arrGap;
+    for(let it=0;it<80;it++){let mv=false;for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){let dx=pos[j][0]-pos[i][0],dy=pos[j][1]-pos[i][1],d=Math.hypot(dx,dy);if(d>=md)continue;
+      if(d<1e-6){const a=(hash(S0[i].id+S0[j].id)%628)/100;dx=Math.cos(a);dy=Math.sin(a);d=0}else{dx/=d;dy/=d}const pu=(md-d)/((fix[i]||fix[j])?1:2);mv=true;
+      if(!fix[i]){pos[i][0]-=dx*pu;pos[i][1]-=dy*pu}if(!fix[j]){pos[j][0]+=dx*pu;pos[j][1]+=dy*pu}}if(!mv)break}
+    S0.forEach((s,i)=>{if(s.id!==rootId&&Math.hypot(pos[i][0]-s.x,pos[i][1]-s.y)>1e-6)T.set(s.id,[pos[i][0],pos[i][1]])})}
   else{ // 무리 짓기: 이어진 별끼리 당기고 나머지는 밀어내기
     const nodes=rootId?[R,...subtree(rootId)]:data.stars.slice(),n=nodes.length,ix=new Map(nodes.map((s,i)=>[s.id,i]));
     const pos=nodes.map(s=>[s.x,s.y]),fixed=nodes.map(s=>s.pin||s.id===rootId),E=[];
@@ -1070,20 +1133,26 @@ function layout(mode,rootId){ // 결과: 별 id → [x,y]. rootId '' = 전체
       for(let i=0;i<n;i++){if(fixed[i])continue;dp[i][0]-=(pos[i][0]-ox)*0.03;dp[i][1]-=(pos[i][1]-oy)*0.03;const l=Math.hypot(dp[i][0],dp[i][1])||1,m=Math.min(l,tmp);pos[i][0]+=dp[i][0]/l*m;pos[i][1]+=dp[i][1]/l*m}}
     let mx=0;if(!rootId)for(const p of pos)mx=Math.max(mx,Math.hypot(p[0],p[1]));const sc=!rootId&&mx>0.64?0.64/mx:1;
     nodes.forEach((s,i)=>{if(s.id!==rootId)T.set(s.id,[pos[i][0]*sc,pos[i][1]*sc])})}
-  if(mode!=='cluster')for(const[id,v]of T){const j=jit(id,mode==='arm'?0.006:0.011);v[0]+=j[0];v[1]+=j[1]}
+  if(mode!=='relax'&&arrGap!==1)for(const v of T.values()){v[0]=ox+(v[0]-ox)*arrGap;v[1]=oy+(v[1]-oy)*arrGap}
+  if(mode!=='cluster'&&mode!=='relax'&&arrJit>0)for(const[id,v]of T){const j=jit(id,0.035*arrJit*(mode==='arm'||mode==='spiral'?0.5:1));v[0]+=j[0];v[1]+=j[1]}
   return T;
 }
 let arranging=false;
 function arrange(mode,rootId){if(arranging)return;const R=rootId?find(rootId):null;if(rootId&&!R)return;
-  if(rootId&&!kids(rootId).length)return toast('이 별에는 하위 별이 없어요');
-  const T=layout(mode,rootId),moves=[];
+  if(rootId&&!kids(rootId).length&&mode!=='relax')return toast('이 별에는 하위 별이 없어요');
+  if(mode==='cons'&&!(data.cons||[]).length)return toast('별자리가 아직 없어요. 여러 별을 고른 뒤 "별자리로"를 눌러 만들어 보세요');
+  if(mode==='due'&&!data.stars.some(s=>s.due))return toast('마감일을 정한 별이 없어요');
+  cancelPreview();const T=layout(mode,rootId),moves=[];
   for(const[id,[x,y]]of T){const s=find(id);if(!s||s.pin)continue;const nx=Math.max(-1.15,Math.min(1.15,x)),ny=Math.max(-1.15,Math.min(1.15,y));
     if(Math.hypot(nx-s.x,ny-s.y)>1e-4)moves.push([s,s.x,s.y,nx,ny])}
-  if(!moves.length)return toast(data.stars.length?'옮길 별이 없어요 (모두 고정이거나 이미 제자리예요)':'아직 심은 별이 없어요');
+  if(!moves.length)return toast(mode==='relax'?'겹친 별이 없어요':data.stars.length?'옮길 별이 없어요 (모두 고정이거나 이미 제자리예요)':'아직 심은 별이 없어요');
+  if(arrPrev){preview={moves,mode};$('pvT').textContent=`${ARRN[mode]} 미리보기 · 별 ${moves.length}개가 움직여요`;$('pvBar').hidden=false;$('panel').open=false;return}
+  runArrange(moves,mode)}
+function runArrange(moves,mode){
   pushHist();arranging=true;const t0=performance.now(),dur=reduce?1:1000;
   const step=now=>{const k=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-k,3);for(const[s,ax,ay,bx,by]of moves){s.x=ax+(bx-ax)*e;s.y=ay+(by-ay)*e}
     if(k<1)return requestAnimationFrame(step);arranging=false;save();render();
-    toast(`${ARRN[mode]}${mode==='arm'||mode==='cluster'?'로':'으로'} 별 ${moves.length}개를 정리했어요`,'되돌리기',()=>{undo();hideToast()})};
+    toast(mode==='relax'?`겹친 별 ${moves.length}개를 살짝 떼어 놓았어요`:`${ARRN[mode]}${ro(ARRN[mode])} 별 ${moves.length}개를 정리했어요`,'되돌리기',()=>{undo();hideToast()})};
   requestAnimationFrame(step)}
 const MILES={1:'첫 별이 태어났어요. 여기서부터 나만의 은하가 시작돼요',10:'별 10개! 은하의 중심이 빛나기 시작해요',30:'별 30개! 나선 팔이 이어지고 있어요',100:'별 100개! 나만의 은하가 완성됐어요'};
 function milestone(n){if(MILES[n]){toast(MILES[n]);coreFlash=nowS()}}
@@ -1239,7 +1308,7 @@ $('pinSet').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault(
 
 /* 보기 설정 저장 (이 기기에만) */
 const VKEY='cosmind-view';
-const VDEF=()=>({theme:'base',neb:false,cons:true,met:true,cb:false,mt:true,pop:false,mini:true,vib:true,today:true,tw:true,save:'auto',fs:'m',lview:'tree',fk:[],fm:6,focus:false,marks:[],g:1,m:1,r:0,n:innerWidth<700?7000:12000,allLab:false,growth:true,spin:0,vr:{...HOME},lineMode:'near',showBr:true,showRel:true,coreMode:'near',folds:[]});
+const VDEF=()=>({ln:{...LN0},ag:1,aj:0.3,ap:false,theme:'base',neb:false,cons:true,met:true,cb:false,mt:true,pop:false,mini:true,vib:true,today:true,tw:true,save:'auto',fs:'m',lview:'tree',fk:[],fm:6,focus:false,marks:[],g:1,m:1,r:0,n:innerWidth<700?7000:12000,allLab:false,growth:true,spin:0,vr:{...HOME},lineMode:'near',showBr:true,showRel:true,coreMode:'near',folds:[]});
 let view=VDEF();try{const o=JSON.parse(LS(VKEY)||'null');if(o&&typeof o==='object')view={...view,...o,vr:{...HOME,...(o.vr||{})}}}catch(e){}
 for(const k of['g','m','r','n'])if(isFinite(+view[k]))$(k).value=view[k];
 for(const k in HOME)if(!isFinite(+view.vr[k]))view.vr[k]=HOME[k];
@@ -1248,7 +1317,7 @@ allLab=!!view.allLab;$('allLab').checked=allLab;
 function setGrowth(v){growth=v;$('mode').textContent=growth?'내 별만':'전체 은하';$('mode').classList.toggle('on',!growth)}
 if(view.growth===false)setGrowth(false);
 let lastView='';
-function saveView(){const v={arr:$('arrMode').value,g:+$('g').value,m:+$('m').value,r:+$('r').value,n:+$('n').value,allLab,growth,spin:+(spin%6.2832).toFixed(4),lineMode,showBr,showRel,coreMode,theme,neb,cons:consOn,met:metOn,cb:cbAid,mt:moveTree,pop,mini:miniOn,vib:vibOn,today:todayOn,tw:twinkle,save:saveMode,fs:fontSz,lview,fk:[...fKinds],fm:fMag,focus:focusOn,marks,folds:[...folds].filter(id=>byId.has(id)).slice(0,2000),
+function saveView(){const v={arr:$('arrMode').value,g:+$('g').value,m:+$('m').value,r:+$('r').value,n:+$('n').value,allLab,growth,spin:+(spin%6.2832).toFixed(4),lineMode,showBr,showRel,coreMode,ln,ag:arrGap,aj:arrJit,ap:arrPrev,theme,neb,cons:consOn,met:metOn,cb:cbAid,mt:moveTree,pop,mini:miniOn,vib:vibOn,today:todayOn,tw:twinkle,save:saveMode,fs:fontSz,lview,fk:[...fKinds],fm:fMag,focus:focusOn,marks,folds:[...folds].filter(id=>byId.has(id)).slice(0,2000),
   vr:Object.fromEntries(Object.entries(vr).map(([k,x])=>[k,+(+x).toFixed(4)]))};
   const j=JSON.stringify(v);if(j!==lastView){lastView=j;LS(VKEY,j)}}
 setInterval(saveView,1500);addEventListener('pagehide',saveView);
@@ -1381,7 +1450,7 @@ $('split').onclick=()=>{const s=find(sel);if(!s)return;const lines=s.memo.split(
 $('foldBtn').onclick=()=>{if(find(sel))toggleFold(sel)};
 function nameLink(a,b){const L0=data.links.find(l=>l.includes(a)&&l.includes(b));if(!L0)return;const box=$('links'),inp=document.createElement('input');inp.className='tin';inp.maxLength=12;
   inp.placeholder='예: 원인, 참고, 반대 (Enter 저장)';inp.value=L0[2]||'';box.prepend(inp);inp.focus();
-  const done=()=>{const v=inp.value.trim().slice(0,12);inp.remove();if(v!==(L0[2]||''))commit(()=>{const L1=data.links.find(l=>l.includes(a)&&l.includes(b));if(L1){if(v)L1[2]=v;else L1.length=2}})};
+  const done=()=>{const v=inp.value.trim().slice(0,12);inp.remove();if(v!==(L0[2]||''))commit(()=>{const L1=data.links.find(l=>l.includes(a)&&l.includes(b));if(L1){L1[2]=v;if(!L1[2]&&!L1[3])L1.length=2}})};
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();inp.blur()}if(e.key==='Escape'){inp.value=L0[2]||'';inp.blur()}});inp.addEventListener('blur',done,{once:true})}
 function goBack(){while(navBack.length){const id=navBack.pop();if(id==='core'||find(id)){navSkip=true;return select(id,true)}}toast('돌아갈 별이 없어요')}
 $('back').onclick=goBack;
@@ -1451,6 +1520,7 @@ const CMDS=()=>[['새 별 심기','',()=>plantAt(...autoSpot())],['하위 별 �
   ['단축키 도움말','?',openHelp],['처음 안내 다시 보기','',()=>openTour(0)],['숨기기','H',hideNow],['되돌리기','Ctrl+Z',undo],['다시하기','Ctrl+Y',redo],
   ...SHAPES.map(o=>[`은하 모양: ${o.n}`,'',()=>{if(data.shape!==o.k)commit(()=>{data.shape=o.k})}]),
   ...gal.list.filter(g=>g.id!==gal.cur).map(g=>[`은하로 가기: ${g.n}`,'',()=>switchGalaxy(g.id)]),['은하 목록·새 은하','',openGalaxies],
+  ...Object.keys(ARRN).map(k=>[`자동 정렬: ${ARRN[k]}`,'',()=>{$('arrMode').value=k;saveView();arrange(k,'')}]),
   ['별 여행 시작','',startTrip],['시간 여행','',openTime],['성장 기록·감정 달력','',openStats],['틀로 만들기','',openTpl],
   ['마크다운으로 내보내기','',()=>$('expMd').click()],['엑셀(CSV)로 내보내기','',()=>$('expCsv').click()],['백업 파일 저장','',()=>$('bkFile').click()],['파일 가져오기','',()=>$('fileIn').click()]];
 let cmdI=0,cmdList=[];
@@ -1486,7 +1556,7 @@ function switchGalaxy(id,quiet){if(decoy)return toast('지금은 은하를 바�
   dropEmpty();store();closeCmd();closeMod();stopTrip(true);
   gal.cur=id;saveGal(false);KEY=keyOf(id);BK=bkOf(id);let d=null;try{d=clean(JSON.parse(localStorage.getItem(KEY)||'null'))}catch(e){}
   data=d||{center:galName(id),stars:[],links:[],shape:'six',kinds:[],cons:[],gone:{},mu:0};if(!data.gone)data.gone={};
-  hist=[];fut=[];sel=null;linkFrom=null;navBack=[];multi.clear();multiMode=false;timeCut=null;$('ttBar').hidden=true;unlocked.clear();
+  hist=[];fut=[];sel=null;linkFrom=null;navBack=[];multi.clear();multiMode=false;timeCut=null;$('ttBar').hidden=true;unlocked.clear();edgeKeys=null;cancelPreview();
   resetSigs();lastCount=data.stars.length;fillBackups();render();renderCard();renderBulk();markShape();galUI();
   if(window.CosmindCloud&&CosmindCloud.switchGalaxy)CosmindCloud.switchGalaxy(id);if(!quiet)toast(`'${galName(id)}' 은하로 왔어요`)}
 function openGalaxies(){openMod('내 은하들',b=>{
@@ -1672,6 +1742,65 @@ $('fileIn').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.targe
 if(!stealth&&!inIframe&&data.stars.length>=5){const last=+LS('cosmind-bkfile')||0;if(!last)LS('cosmind-bkfile',String(Date.now()));
   else if(Date.now()-last>7*864e5){LS('cosmind-bkfile',String(Date.now()));setTimeout(()=>{if(!stealth&&!sel)toast('일주일이 지났어요. 백업 파일을 저장해 둘까요?','저장',()=>{hideToast();$('bkFile').click()})},7000)}}
 checkRepeat();renderCons();
+/* ===== 5차: 정렬 옵션·선 꾸미기·관련선 종류 ===== */
+function edgePts(a,b,shape,seed){const dx=b[0]-a[0],dy=b[1]-a[1];
+  if(shape==='elbow'){const mx=(a[0]+b[0])/2;return[a,[mx,a[1]],[mx,b[1]],b]}
+  if(shape==='straight')return[a,b];
+  const sg=(hash(seed)&1)?1:-1,cx=(a[0]+b[0])/2-dy*0.18*sg,cy=(a[1]+b[1])/2+dx*0.18*sg,out=[];
+  for(let i=0;i<=16;i++){const t=i/16,u=1-t;out.push([u*u*a[0]+2*u*t*cx+t*t*b[0],u*u*a[1]+2*u*t*cy+t*t*b[1]])}return out}
+function polyLen(p){let L0=0;for(let i=1;i<p.length;i++)L0+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);return L0}
+function polyAt(p,f){const T0=polyLen(p)*Math.max(0,Math.min(1,f));let acc=0;for(let i=1;i<p.length;i++){const l=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);
+  if(acc+l>=T0){const k=l?(T0-acc)/l:0;return[p[i-1][0]+(p[i][0]-p[i-1][0])*k,p[i-1][1]+(p[i][1]-p[i-1][1])*k]}acc+=l}return p[p.length-1]}
+function polyCut(p,f){if(f>=1)return p;const T0=polyLen(p)*Math.max(0,f);let acc=0;const out=[p[0]];for(let i=1;i<p.length;i++){const l=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);
+  if(acc+l>=T0){const k=l?(T0-acc)/l:0;out.push([p[i-1][0]+(p[i][0]-p[i-1][0])*k,p[i-1][1]+(p[i][1]-p[i-1][1])*k]);return out}out.push(p[i]);acc+=l}return out}
+function trackEdges(){const keys=new Set();for(const s of data.stars)if(s.p&&byId.has(s.p))keys.add(s.p+'>'+s.id);for(const l of data.links)keys.add('r'+[l[0],l[1]].sort().join('|'));
+  if(edgeKeys){const t=nowS();for(const k of keys)if(!edgeKeys.has(k))edgeBorn.set(k,t)}edgeKeys=keys;
+  if(edgeBorn.size>100){const t=nowS();for(const[k,v]of edgeBorn)if(t-v>2)edgeBorn.delete(k)}}
+// 정렬 옵션
+function cancelPreview(){preview=null;if($('pvBar'))$('pvBar').hidden=true}
+$('pvOk').onclick=()=>{const p=preview;cancelPreview();if(p)runArrange(p.moves.filter(m=>find(m[0].id)),p.mode)};$('pvNo').onclick=()=>{cancelPreview();toast('정렬을 취소했어요')};
+arrGap=+view.ag>=0.6&&+view.ag<=1.6?+view.ag:1;arrJit=+view.aj>=0&&+view.aj<=1?+view.aj:0.3;arrPrev=!!view.ap;
+const arrUI=()=>{$('arrGap').value=arrGap;$('gapV').textContent=Math.round(arrGap*100)+'%';$('arrJit').value=arrJit;$('jitV').textContent=Math.round(arrJit*100)+'%';$('arrPrev').checked=arrPrev};arrUI();
+$('arrGap').addEventListener('input',e=>{arrGap=+e.target.value;arrUI();saveView()});$('arrJit').addEventListener('input',e=>{arrJit=+e.target.value;arrUI();saveView()});
+$('arrPrev').onchange=e=>{arrPrev=e.target.checked;saveView()};
+// 배치 저장 칸
+const SLK=()=>'cosmind-slots@'+gal.cur;
+function getSlots(){let a=[];try{a=JSON.parse(localStorage.getItem(SLK())||'[]')}catch(e){}return Array.isArray(a)?a:[]}
+function renderSlots(){const b=$('slots');if(!b)return;b.textContent='';const a=getSlots();
+  for(let i=0;i<3;i++){const x=a[i],r=el('div'),d=x?new Date(x.at):null;
+    r.append(el('button',{type:'button',className:'go',textContent:x?`칸 ${i+1} · ${d.getMonth()+1}.${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} · 별 ${Object.keys(x.pos).length}개`:`칸 ${i+1} · 비어 있음`,
+      disabled:!x,title:'이 배치로 되돌리기',onclick:()=>{const pos=x.pos;let n=0;commit(()=>{for(const s of data.stars){const p=pos[s.id];if(p){s.x=p[0];s.y=p[1];n++}}});toast(`칸 ${i+1}의 배치로 되돌렸어요 (별 ${n}개)`,'되돌리기',()=>{undo();hideToast()})}}),
+      el('button',{type:'button',className:'un',style:'color:var(--ink);width:auto;padding:0 10px',textContent:'저장',onclick:()=>{const all=getSlots();all[i]={at:Date.now(),pos:Object.fromEntries(data.stars.map(s=>[s.id,[+s.x.toFixed(5),+s.y.toFixed(5)]]))};
+        try{localStorage.setItem(SLK(),JSON.stringify(all))}catch(e){return toast('저장 공간이 부족해요')}renderSlots();toast(`지금 배치를 칸 ${i+1}에 저장했어요`)}}));b.append(r)}}
+// 선 꾸미기
+ln={...LN0,...(view.ln&&typeof view.ln==='object'?view.ln:{})};if(!['root','grad','depth','silver'].includes(ln.color))ln.color='root';if(!LSHAPES.includes(ln.shape))ln.shape='curve';
+function lnUI(){$('lnColor').value=ln.color;$('lnShape').value=ln.shape;$('lnAlpha').value=ln.alpha;$('lnAv').textContent=Math.round(ln.alpha*100)+'%';
+  for(const[id,k]of[['lnDepth','depth'],['lnArrow','arrow'],['lnGlow','glow'],['lnFlow','flow'],['lnAnim','anim']])$(id).checked=!!ln[k]}
+lnUI();
+$('lnColor').onchange=e=>{ln.color=e.target.value;saveView()};$('lnShape').onchange=e=>{ln.shape=e.target.value;saveView()};
+$('lnAlpha').addEventListener('input',e=>{ln.alpha=+e.target.value;$('lnAv').textContent=Math.round(ln.alpha*100)+'%';saveView()});
+for(const[id,k]of[['lnDepth','depth'],['lnArrow','arrow'],['lnGlow','glow'],['lnFlow','flow'],['lnAnim','anim']])$(id).onchange=e=>{ln[k]=e.target.checked;saveView()};
+// 관련선 종류
+let ltPalSel=PAL[9][0];
+function renderLtPal(){const b=$('ltPal');b.textContent='';for(const[h,n]of PAL){const x=el('button',{type:'button',title:n});x.style.background=h;x.setAttribute('role','radio');x.setAttribute('aria-label',n);
+  x.setAttribute('aria-checked',String(h===ltPalSel));x.onclick=()=>{ltPalSel=h;renderLtPal()};b.append(x)}}
+const SHN={curve:'곡선',straight:'직선',elbow:'꺾은선',dot:'점선',dash:'긴 점선',beads:'별가루'};
+function renderLt(){const b=$('ltList');b.textContent='';
+  for(const t of allLT()){const custom=!LT0.some(x=>x.k===t.k),c=el('button',{type:'button',className:'chip'}),i=el('i');i.style.background=t.h;
+    const used=data.links.filter(l=>l[3]===t.k).length;c.append(i,document.createTextNode(`${t.n} · ${SHN[t.shape]}${t.arrow?' →':''} ${used}`));
+    if(custom){let arm=0;c.title='두 번 누르면 지워져요';c.onclick=()=>{if(Date.now()-arm>2500){arm=Date.now();toast(`'${t.n}'을(를) 지우려면 한 번 더 누르세요`);return}
+      commit(()=>{data.ltypes=(data.ltypes||[]).filter(x=>x.k!==t.k);for(const l of data.links)if(l[3]===t.k){l.length=3;if(!l[2])l.length=2}});renderLt();toast(`'${t.n}' 종류를 지웠어요`,'되돌리기',()=>{undo();hideToast()})}}
+    else{c.disabled=true;c.title='기본 종류'}b.append(c)}}
+$('ltAdd').onclick=()=>{const n=$('ltName').value.trim().slice(0,10);if(!n)return msg('관련선 종류 이름을 써 주세요.');if(allLT().some(t=>t.n===n))return msg('같은 이름의 종류가 이미 있어요.');
+  if((data.ltypes||[]).length>=8)return msg('관련선 종류는 8개까지 더 만들 수 있어요.');
+  commit(()=>{if(!data.ltypes)data.ltypes=[];data.ltypes.push({k:'t'+uid(),n,h:ltPalSel,shape:$('ltShape').value,arrow:$('ltArrow').checked})});$('ltName').value='';renderLt();msg(`'${n}' 관련선 종류를 만들었어요. 별 카드의 관련선 줄에서 고를 수 있어요.`)};
+$('ltName').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('ltAdd').click()}});
+function ltSelect(a,b){const row=$('links').lastChild;if(!row)return;const L0=data.links.find(l=>l.includes(a)&&l.includes(b));if(!L0)return;
+  const sl=el('select',{className:'tin lts',title:'관련선 종류'});sl.setAttribute('aria-label','관련선 종류');sl.append(el('option',{value:'',textContent:'종류'}));
+  for(const t of allLT())sl.append(el('option',{value:t.k,textContent:t.n}));sl.value=L0[3]&&allLT().some(t=>t.k===L0[3])?L0[3]:'';
+  sl.onchange=()=>{const v=sl.value;commit(()=>{const L1=data.links.find(l=>l.includes(a)&&l.includes(b));if(!L1)return;if(v){L1[2]=L1[2]||'';L1[3]=v}else{L1.length=Math.min(L1.length,3);if(!L1[2])L1.length=2}});
+    const t=allLT().find(x=>x.k===v);toast(t?`'${t.n}' 관련선이 됐어요`:'기본 관련선으로 돌렸어요')};row.insertBefore(sl,row.children[1]||null)}
+renderLtPal();renderLt();renderSlots();ready5=true;
 
 /* 조절판 */
 const bind=(id,fn)=>{const el=$(id);const run=()=>fn(el.value);el.addEventListener('input',run);run()};
@@ -1705,7 +1834,7 @@ $('resetAll').onclick=()=>{const b=$('resetAll');
     setTimeout(()=>{if(Date.now()-resetArm>=3000){b.textContent='설정 처음으로';b.classList.remove('pri')}},3100);return}
   resetArm=0;b.textContent='설정 처음으로';b.classList.remove('pri');
   const d=VDEF();for(const k of['g','m','r','n']){$(k).value=d[k];$(k).dispatchEvent(new Event('input'))}
-  allLab=false;$('allLab').checked=false;setGrowth(true);spin=0;vr={...HOME};{const D=VDEF();theme=D.theme;neb=D.neb;consOn=D.cons;metOn=D.met;cbAid=D.cb;applyLook();moveTree=D.mt;pop=D.pop;miniOn=D.mini;vibOn=D.vib;todayOn=D.today;twinkle=D.tw;saveMode=D.save;fontSz=D.fs;fKinds=new Set();fMag=6;focusOn=false;applyPrefs()}lineMode='near';showBr=true;showRel=true;coreMode='near';$('coreMode').value='near';applyLines();
+  allLab=false;$('allLab').checked=false;setGrowth(true);spin=0;vr={...HOME};{const D=VDEF();ln={...LN0};lnUI();arrGap=1;arrJit=0.3;arrPrev=false;arrUI();theme=D.theme;neb=D.neb;consOn=D.cons;metOn=D.met;cbAid=D.cb;applyLook();moveTree=D.mt;pop=D.pop;miniOn=D.mini;vibOn=D.vib;todayOn=D.today;twinkle=D.tw;saveMode=D.save;fontSz=D.fs;fKinds=new Set();fMag=6;focusOn=false;applyPrefs()}lineMode='near';showBr=true;showRel=true;coreMode='near';$('coreMode').value='near';applyLines();
   if(data.shape!=='six')commit(()=>{data.shape='six'});
   saveView();toast('설정을 처음으로 돌렸어요')};
 
@@ -1790,13 +1919,35 @@ function drawFx(ns){
   fc.lineCap='round';
   const focus=new Set([sel,hover,linkFrom,linkDrag&&linkDrag.to].filter(Boolean));
   const vis=(a,b)=>lineMode==='all'||focus.has(a)||focus.has(b);
-  const seg=(A,B,a,b)=>{if(!A._sp||!B._sp||!vis(a,b)||hiddenSet.has(a)||hiddenSet.has(b))return;if((isDim(A)||isDim(B))&&!focus.has(a)&&!focus.has(b))return;const hot=sel&&(a===sel||b===sel),near=hot||focus.has(a)||focus.has(b),dim=Math.max(A.mag,B.mag);
-    if(dim===6&&!near)return;fc.strokeStyle=hot?'rgba(220,232,255,.75)':`rgba(200,214,255,${dim===5&&!near?.12:near?.5:.3})`;fc.lineWidth=hot?1.5:1;
-    fc.beginPath();fc.moveTo(A._sp[0],A._sp[1]);fc.lineTo(B._sp[0],B._sp[1]);fc.stroke()};
-  if(lineMode!=='off'&&showBr){fc.setLineDash([]);for(const s of data.stars){const A=s.p&&byId.get(s.p);if(A&&A!==s)seg(A,s,A.id,s.id)}}
-  if(lineMode!=='off'&&showRel){fc.setLineDash([3,5]);for(const[a,b]of data.links){const A=byId.get(a),B=byId.get(b);if(A&&B)seg(A,B,a,b)}fc.setLineDash([]);
-    fc.font='11px sans-serif';fc.textAlign='center';for(const l of data.links){if(!l[2])continue;const A=byId.get(l[0]),B=byId.get(l[1]);if(!A||!B||!A._sp||!B._sp||!vis(l[0],l[1])||hiddenSet.has(l[0])||hiddenSet.has(l[1]))continue;
-      const mx=(A._sp[0]+B._sp[0])/2,my=(A._sp[1]+B._sp[1])/2;fc.fillStyle='rgba(7,9,18,.75)';const w=fc.measureText(l[2]).width+8;fc.fillRect(mx-w/2,my-8,w,15);fc.fillStyle='rgba(207,224,255,.9)';fc.fillText(l[2],mx,my+3)}fc.textAlign='start'}
+  const LTM=Object.fromEntries(allLT().map(t=>[t.k,t]));
+  const drawEdge=(A,B,a,b,rel,tp)=>{if(!A._sp||!B._sp||!vis(a,b)||hiddenSet.has(a)||hiddenSet.has(b))return;if((isDim(A)||isDim(B))&&!focus.has(a)&&!focus.has(b))return;
+    const hot=sel&&(a===sel||b===sel),near=hot||focus.has(a)||focus.has(b),dim=Math.max(A.mag,B.mag);if(dim===6&&!near)return;
+    let al=Math.min(1,(hot?.8:dim===5&&!near?.14:near?.55:.34)*ln.alpha);
+    const key=rel?'r'+[a,b].sort().join('|'):a+'>'+b,bt=edgeBorn.get(key),prog=ln.anim&&bt!=null&&!reduce?Math.min(1,(ns-bt)/0.6):1;
+    const shape=rel?(tp?tp.shape:'dashS'):ln.shape,pts=edgePts(A._sp,B._sp,shape==='dashS'?'straight':shape,key);
+    let col=[200,214,255],grad=null,w=hot?1.5:1;
+    if(rel){if(tp)col=rgb(tp.h).map(v=>(v*255)|0)}
+    else{const d=depthOf.get(b)||1;if(ln.depth)w=Math.max(0.6,(hot?3:2.6)-0.5*(d-1));
+      if(ln.color==='depth')al*=Math.pow(0.8,d-1);
+      else if(ln.color==='grad'){const c1=rgb(kcol(A.kind)).map(v=>(v*255)|0),c2=rgb(kcol(B.kind)).map(v=>(v*255)|0);col=c2;grad=fc.createLinearGradient(A._sp[0],A._sp[1],B._sp[0],B._sp[1]);grad.addColorStop(0,`rgba(${c1},${al})`);grad.addColorStop(1,`rgba(${c2},${al})`)}
+      else if(ln.color==='root'){const T0=topOf.get(b)||B;col=rgb(kcol(T0.kind)).map(v=>(v*255)|0)}}
+    const st=grad||`rgba(${col},${al})`;fc.strokeStyle=st;fc.fillStyle=st;fc.lineWidth=w;fc.setLineDash(shape==='dot'?[0.5,5]:shape==='dash'?[8,6]:shape==='dashS'?[3,5]:[]);
+    if(ln.glow){fc.shadowColor=`rgba(${col},${Math.min(1,al+.25)})`;fc.shadowBlur=hot?10:6}
+    const cut=polyCut(pts,prog);
+    if(shape==='beads'){const L1=polyLen(cut);for(let s0=0;s0<=L1;s0+=8){const p=polyAt(cut,L1?s0/L1:0);fc.beginPath();fc.arc(p[0],p[1],Math.max(0.9,w*0.8),0,6.2832);fc.fill()}}
+    else{fc.beginPath();fc.moveTo(cut[0][0],cut[0][1]);for(let i=1;i<cut.length;i++)fc.lineTo(cut[i][0],cut[i][1]);fc.stroke()}
+    fc.setLineDash([]);fc.shadowBlur=0;
+    if((rel?tp&&tp.arrow:ln.arrow)&&prog>=1){const PL=Math.max(1,polyLen(pts)),r=(MSIZE[B.mag]||8)*0.3+6,p=polyAt(pts,1-Math.min(0.45,r/PL)),q=polyAt(pts,1-Math.min(0.5,(r+6)/PL)),an=Math.atan2(p[1]-q[1],p[0]-q[0]),sz=5+w;
+      fc.fillStyle=`rgba(${col},${Math.min(1,al+.15)})`;fc.beginPath();fc.moveTo(p[0],p[1]);fc.lineTo(p[0]-Math.cos(an-0.45)*sz,p[1]-Math.sin(an-0.45)*sz);fc.lineTo(p[0]-Math.cos(an+0.45)*sz,p[1]-Math.sin(an+0.45)*sz);fc.closePath();fc.fill()}
+    if(ln.flow&&hot&&!reduce&&!saving())for(let k=0;k<3;k++){const p=polyAt(pts,(ns*0.45+k/3)%1),g=fc.createRadialGradient(p[0],p[1],0,p[0],p[1],5);g.addColorStop(0,'rgba(255,250,235,.95)');g.addColorStop(1,'rgba(255,250,235,0)');fc.fillStyle=g;fc.fillRect(p[0]-5,p[1]-5,10,10)}};
+  if(lineMode!=='off'&&showBr)for(const s of data.stars){const A=s.p&&byId.get(s.p);if(A&&A!==s)drawEdge(A,s,A.id,s.id,false)}
+  if(lineMode!=='off'&&showRel){for(const l of data.links){const A=byId.get(l[0]),B=byId.get(l[1]);if(A&&B)drawEdge(A,B,l[0],l[1],true,l[3]?LTM[l[3]]:null)}
+    fc.font='11px sans-serif';fc.textAlign='center';for(const l of data.links){const tp=l[3]?LTM[l[3]]:null,tx=l[2]||(tp?tp.n:'');if(!tx)continue;const A=byId.get(l[0]),B=byId.get(l[1]);
+      if(!A||!B||!A._sp||!B._sp||!vis(l[0],l[1])||hiddenSet.has(l[0])||hiddenSet.has(l[1]))continue;const m=polyAt(edgePts(A._sp,B._sp,tp?tp.shape:'straight','r'+[l[0],l[1]].sort().join('|')),0.5);
+      fc.fillStyle='rgba(7,9,18,.78)';const w=fc.measureText(tx).width+8;fc.fillRect(m[0]-w/2,m[1]-8,w,15);fc.fillStyle=tp?tp.h:'rgba(207,224,255,.9)';fc.fillText(tx,m[0],m[1]+3)}fc.textAlign='start'}
+  // 정렬 미리보기
+  if(preview){fc.lineWidth=1;for(const[S,,,bx,by]of preview.moves){if(!S._sp)continue;const q=proj(bx,by);fc.strokeStyle='rgba(157,189,255,.35)';fc.setLineDash([2,4]);fc.beginPath();fc.moveTo(S._sp[0],S._sp[1]);fc.lineTo(q[0],q[1]);fc.stroke();fc.setLineDash([]);
+    fc.strokeStyle='rgba(157,189,255,.9)';fc.beginPath();fc.arc(q[0],q[1],4,0,6.2832);fc.stroke()}}
   // 하위 할 일 진행률
   for(const s of data.stars){if(!s._sp||hiddenSet.has(s.id))continue;const k=kids(s.id);if(!k.length)continue;let tot=0,dn=0;for(const c of k)if(c.kind==='todo'||c.done){tot++;if(c.done)dn++}if(!tot)continue;
     const r=MSIZE[s.mag]*0.45+8;fc.lineWidth=2;fc.strokeStyle='rgba(255,255,255,.12)';fc.beginPath();fc.arc(s._sp[0],s._sp[1],r,0,6.2832);fc.stroke();
