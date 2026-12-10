@@ -103,7 +103,7 @@ function listen() {
         }
         if ((data.gone[id] || 0) >= ru) continue;
         if (!s || (s.u || 0) < ru) {
-          const star = { id, text: String(r.text || ''), memo: String(r.memo || ''), kind: r.kind, mag: r.mag, x: +r.x || 0, y: +r.y || 0, t: +r.t || ru, u: ru, p: typeof r.p === 'string' ? r.p : '', o: +r.o || 0 };
+          const star = { id, text: String(r.text || ''), memo: String(r.memo || ''), kind: r.kind, mag: r.mag, x: +r.x || 0, y: +r.y || 0, t: +r.t || ru, u: ru, p: typeof r.p === 'string' ? r.p : '', o: +r.o || 0, pin: !!r.pin, done: !!r.done, due: typeof r.due === 'string' ? r.due : '', h: Array.isArray(r.h) ? r.h.slice(0, 5) : [] };
           if (s) data.stars[i] = star; else data.stars.push(star);
           delete data.gone[id]; n++;
         }
@@ -121,6 +121,7 @@ function listen() {
       data.center = String(r.center || '생각정리');
       try { data.links = JSON.parse(r.links || '[]'); } catch (e) {}
       if (typeof r.shape === 'string') data.shape = r.shape;
+      if (typeof r.kinds === 'string') { try { const k = JSON.parse(r.kinds); if (Array.isArray(k)) data.kinds = k; } catch (e) {} }
       data.mu = +r.mu;
       return 1;
     });
@@ -146,12 +147,12 @@ async function push() {
   const ops = [];
   for (const s of data.stars) {
     const u = s.u || s.t || 0;
-    if (u > wm) { ops.push([doc(db, 'users', uid, 'stars', s.id), { text: s.text, memo: s.memo, kind: s.kind, mag: s.mag, x: s.x, y: s.y, t: s.t, u, p: s.p || '', o: s.o || 0 }]); max = Math.max(max, u); }
+    if (u > wm) { ops.push([doc(db, 'users', uid, 'stars', s.id), { text: s.text, memo: s.memo, kind: s.kind, mag: s.mag, x: s.x, y: s.y, t: s.t, u, p: s.p || '', o: s.o || 0, pin: !!s.pin, done: !!s.done, due: s.due || '', h: s.h || [] }]); max = Math.max(max, u); }
   }
   for (const [id, ts] of Object.entries(data.gone || {})) {
     if (ts > wm) { ops.push([doc(db, 'users', uid, 'stars', id), { del: true, u: ts }]); max = Math.max(max, ts); }
   }
-  if ((data.mu || 0) > wm) { ops.push([doc(db, 'users', uid, 'meta', 'main'), { center: data.center, links: JSON.stringify(data.links), shape: data.shape || 'six', mu: data.mu }]); max = Math.max(max, data.mu); }
+  if ((data.mu || 0) > wm) { ops.push([doc(db, 'users', uid, 'meta', 'main'), { center: data.center, links: JSON.stringify(data.links), shape: data.shape || 'six', kinds: JSON.stringify(data.kinds || []), mu: data.mu }]); max = Math.max(max, data.mu); }
   if (!ops.length) { pushing = false; status(navigator.onLine === false ? 'offline' : 'ok', navigator.onLine === false ? '인터넷이 연결되면 맞춰요' : '맞춰졌어요'); return; }
   status('sync', `올리는 중… (${ops.length})`);
   try {
