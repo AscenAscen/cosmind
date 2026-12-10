@@ -2,7 +2,7 @@
 // 사용: npm run prepare:native          → 안드로이드
 //       npm run prepare:native -- --ios → 아이폰(맥에서)도 함께
 import { execSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, copyFileSync, mkdirSync } from 'node:fs';
 
 const run = (cmd) => { console.log('\n▶ ' + cmd); execSync(cmd, { stdio: 'inherit' }); };
 const wantIOS = process.argv.includes('--ios') || existsSync('ios');
@@ -33,6 +33,48 @@ if (existsSync(vars)) {
   writeFileSync(vars, v);
 }
 if (existsSync(GSERVICES)) copyFileSync(GSERVICES, 'android/app/google-services.json');
+
+// 안드로이드: 앱 전환 화면 가리기·화면 캡처 막기 (Secure 플러그인)
+if (existsSync('android')) {
+  const pkgName = cfg.appId || 'kr.cosmind.app';
+  const dir = 'android/app/src/main/java/' + pkgName.split('.').join('/');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(dir + '/SecurePlugin.java', `package ${pkgName};
+
+import android.view.WindowManager;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+@CapacitorPlugin(name = "Secure")
+public class SecurePlugin extends Plugin {
+    @PluginMethod
+    public void set(PluginCall call) {
+        final boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));
+        getActivity().runOnUiThread(() -> {
+            if (on) getActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            else getActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            call.resolve();
+        });
+    }
+}
+`);
+  writeFileSync(dir + '/MainActivity.java', `package ${pkgName};
+
+import android.os.Bundle;
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(SecurePlugin.class);
+        super.onCreate(savedInstanceState);
+    }
+}
+`);
+  console.log('✔ 화면 가리기 플러그인 넣음');
+}
 
 // 아이폰: 얼굴 인식 문구, Firebase 설정 파일
 const plist = 'ios/App/App/Info.plist';

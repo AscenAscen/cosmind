@@ -1,6 +1,7 @@
 // Cosmind ↔ 휴대폰 기능 연결
 // 웹(브라우저)에서는 아무 일도 하지 않고, 앱으로 실행될 때만 동작해요.
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
+const Secure = registerPlugin('Secure'); // 안드로이드: 앱 전환 화면 가리기·캡처 막기 (MainActivity에 들어 있음)
 import { Preferences } from '@capacitor/preferences';
 import { App } from '@capacitor/app';
 import { SplashScreen } from '@capacitor/splash-screen';
@@ -77,7 +78,13 @@ async function ready() {
   setTimeout(() => { SplashScreen.hide().catch(() => {}); }, 300);
 }
 
+async function secure(on) {
+  if (!isApp || Capacitor.getPlatform() !== 'android') return false;
+  try { await Secure.set({ on: !!on }); return true; } catch (e) { return false; }
+}
+
 window.CosmindNative = {
+  secure, canSecure: () => isApp && Capacitor.getPlatform() === 'android',
   isApp,
   platform: Capacitor.getPlatform(),
   ready,

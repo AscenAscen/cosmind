@@ -17,16 +17,19 @@ import {
 const isApp = Capacitor.isNativePlatform();
 let auth = null, db = null, user = null, app = null, ui = null;
 let unsubs = [], pushTimer = null, pushing = false, again = false, ready = false;
+let gid = ''; // 지금 보는 은하 ('' = 첫 은하)
+const base = (uid) => (gid ? ['users', uid, 'g', gid] : ['users', uid]);
 
-const WM = (uid) => 'cosmind-pushed-' + uid; // 어디까지 올렸는지 (시각)
+const WM = (uid) => 'cosmind-pushed-' + uid + (gid ? '@' + gid : ''); // 어디까지 올렸는지 (시각), 은하마다 따로
 const getWM = () => { try { return +localStorage.getItem(WM(user.uid)) || 0; } catch (e) { return 0; } };
-const setWM = (t) => { try { localStorage.setItem(WM(user.uid), String(t)); } catch (e) {} };
+const setWMk = (k, t) => { try { localStorage.setItem(k, String(t)); } catch (e) {} };
+const GWM = (uid) => 'cosmind-pushed-gal-' + uid;
 
 function status(state, text) { if (ui) ui(state, text, user); }
 
 function start(opts) {
   const cfg = opts.config || {};
-  app = opts.app; ui = opts.ui;
+  app = opts.app; ui = opts.ui; gid = app.galaxyId && app.galaxyId !== 'main' ? app.galaxyId : '';
   if (!cfg.apiKey || !cfg.projectId) { status('off', 'Firebase 설정이 아직 없어요 (www/firebase-config.js)'); return; }
   const fb = initializeApp(cfg);
   auth = isApp ? initializeAuth(fb, { persistence: indexedDBLocalPersistence }) : getAuth(fb);
@@ -87,7 +90,7 @@ function stopListening() { for (const u of unsubs) u(); unsubs = []; clearTimeou
 // 서버 → 내 기기
 function listen() {
   const uid = user.uid;
-  unsubs.push(onSnapshot(collection(db, 'users', uid, 'stars'), (snap) => {
+  unsubs.push(onSnapshot(collection(db, ...base(uid), 'stars'), (snap) => {
     const changes = snap.docChanges().filter((c) => !c.doc.metadata.hasPendingWrites);
     if (!changes.length) { done(snap); return; }
     app.applyRemote((data) => {
@@ -103,7 +106,7 @@ function listen() {
         }
         if ((data.gone[id] || 0) >= ru) continue;
         if (!s || (s.u || 0) < ru) {
-          const star = { id, text: String(r.text || ''), memo: String(r.memo || ''), kind: r.kind, mag: r.mag, x: +r.x || 0, y: +r.y || 0, t: +r.t || ru, u: ru, p: typeof r.p === 'string' ? r.p : '', o: +r.o || 0, pin: !!r.pin, done: !!r.done, due: typeof r.due === 'string' ? r.due : '', h: Array.isArray(r.h) ? r.h.slice(0, 5) : [] };
+          const star = { id, text: String(r.text || ''), memo: String(r.memo || ''), kind: r.kind, mag: r.mag, x: +r.x || 0, y: +r.y || 0, t: +r.t || ru, u: ru, p: typeof r.p === 'string' ? r.p : '', o: +r.o || 0, pin: !!r.pin, done: !!r.done, due: typeof r.due === 'string' ? r.due : '', h: Array.isArray(r.h) ? r.h.slice(0, 5) : [], rep: typeof r.rep === 'string' ? r.rep : '', da: +r.da || 0, lock: !!r.lock };
           if (s) data.stars[i] = star; else data.stars.push(star);
           delete data.gone[id]; n++;
         }
@@ -113,7 +116,7 @@ function listen() {
     done(snap);
   }, (e) => status('error', '받아오지 못했어요: ' + (e.code || e.message))));
 
-  unsubs.push(onSnapshot(doc(db, 'users', uid, 'meta', 'main'), (d) => {
+  unsubs.push(onSnapshot(doc(db, ...base(uid), 'meta', 'main'), (d) => {
     if (!d.exists() || d.metadata.hasPendingWrites) return;
     const r = d.data();
     app.applyRemote((data) => {
@@ -122,9 +125,15 @@ function listen() {
       try { data.links = JSON.parse(r.links || '[]'); } catch (e) {}
       if (typeof r.shape === 'string') data.shape = r.shape;
       if (typeof r.kinds === 'string') { try { const k = JSON.parse(r.kinds); if (Array.isArray(k)) data.kinds = k; } catch (e) {} }
+      if (typeof r.cons === 'string') { try { const k = JSON.parse(r.cons); if (Array.isArray(k)) data.cons = k; } catch (e) {} }
       data.mu = +r.mu;
       return 1;
     });
+  }, () => {}));
+  // 은하 목록
+  unsubs.push(onSnapshot(doc(db, 'users', uid, 'meta', 'galaxies'), (d) => {
+    if (!d.exists() || d.metadata.hasPendingWrites) return;
+    if (app.applyGalaxies) app.applyGalaxies(d.data());
   }, () => {}));
 }
 function done(snap) {
@@ -142,17 +151,20 @@ async function push() {
   if (!user || !db) return;
   if (pushing) { again = true; return; }
   pushing = true;
-  const uid = user.uid, data = app.data, wm = getWM();
+  const uid = user.uid, data = app.data, wm = getWM(), wk = WM(uid), B = base(uid);
   let max = wm;
   const ops = [];
   for (const s of data.stars) {
     const u = s.u || s.t || 0;
-    if (u > wm) { ops.push([doc(db, 'users', uid, 'stars', s.id), { text: s.text, memo: s.memo, kind: s.kind, mag: s.mag, x: s.x, y: s.y, t: s.t, u, p: s.p || '', o: s.o || 0, pin: !!s.pin, done: !!s.done, due: s.due || '', h: s.h || [] }]); max = Math.max(max, u); }
+    if (u > wm) { ops.push([doc(db, ...B, 'stars', s.id), { text: s.text, memo: s.memo, kind: s.kind, mag: s.mag, x: s.x, y: s.y, t: s.t, u, p: s.p || '', o: s.o || 0, pin: !!s.pin, done: !!s.done, due: s.due || '', h: s.h || [], rep: s.rep || '', da: s.da || 0, lock: !!s.lock }]); max = Math.max(max, u); }
   }
   for (const [id, ts] of Object.entries(data.gone || {})) {
-    if (ts > wm) { ops.push([doc(db, 'users', uid, 'stars', id), { del: true, u: ts }]); max = Math.max(max, ts); }
+    if (ts > wm) { ops.push([doc(db, ...B, 'stars', id), { del: true, u: ts }]); max = Math.max(max, ts); }
   }
-  if ((data.mu || 0) > wm) { ops.push([doc(db, 'users', uid, 'meta', 'main'), { center: data.center, links: JSON.stringify(data.links), shape: data.shape || 'six', kinds: JSON.stringify(data.kinds || []), mu: data.mu }]); max = Math.max(max, data.mu); }
+  if ((data.mu || 0) > wm) { ops.push([doc(db, ...B, 'meta', 'main'), { center: data.center, links: JSON.stringify(data.links), shape: data.shape || 'six', kinds: JSON.stringify(data.kinds || []), cons: JSON.stringify(data.cons || []), mu: data.mu }]); max = Math.max(max, data.mu); }
+  const G = app.galaxies, gk = GWM(uid); let gwm = 0; try { gwm = +localStorage.getItem(gk) || 0; } catch (e) {}
+  const gu = G && G.u > gwm ? G.u : 0;
+  if (gu) ops.push([doc(db, 'users', uid, 'meta', 'galaxies'), { list: JSON.stringify(G.list), u: gu }]);
   if (!ops.length) { pushing = false; status(navigator.onLine === false ? 'offline' : 'ok', navigator.onLine === false ? '인터넷이 연결되면 맞춰요' : '맞춰졌어요'); return; }
   status('sync', `올리는 중… (${ops.length})`);
   try {
@@ -161,7 +173,7 @@ async function push() {
       for (const [ref, val] of ops.slice(i, i + 400)) b.set(ref, val);
       await b.commit();
     }
-    if (user && user.uid === uid) setWM(max);
+    if (user && user.uid === uid) { setWMk(wk, max); if (gu) setWMk(gk, gu); }
     status('ok', '맞춰졌어요');
   } catch (e) {
     status('error', '올리지 못했어요: ' + (e.code || e.message));
@@ -175,5 +187,6 @@ window.CosmindCloud = {
   start, signIn, logOut,
   changed: () => schedulePush(),
   syncNow: () => schedulePush(0),
+  switchGalaxy(id) { stopListening(); gid = id && id !== 'main' ? id : ''; if (user && db) { status('sync', '맞추는 중…'); listen(); schedulePush(0); } },
   get user() { return user; },
 };
