@@ -106,7 +106,7 @@ function listen() {
         }
         if ((data.gone[id] || 0) >= ru) continue;
         if (!s || (s.u || 0) < ru) {
-          const star = { id, text: String(r.text || ''), memo: String(r.memo || ''), kind: r.kind, mag: r.mag, x: +r.x || 0, y: +r.y || 0, t: +r.t || ru, u: ru, p: typeof r.p === 'string' ? r.p : '', o: +r.o || 0, pin: !!r.pin, done: !!r.done, due: typeof r.due === 'string' ? r.due : '', h: Array.isArray(r.h) ? r.h.slice(0, 5) : [], rep: typeof r.rep === 'string' ? r.rep : '', da: +r.da || 0, lock: !!r.lock };
+          const star = { id, text: String(r.text || ''), memo: String(r.memo || ''), kind: r.kind, mag: r.mag, x: +r.x || 0, y: +r.y || 0, t: +r.t || ru, u: ru, p: typeof r.p === 'string' ? r.p : '', o: +r.o || 0, pin: !!r.pin, done: !!r.done, due: typeof r.due === 'string' ? r.due : '', h: Array.isArray(r.h) ? r.h.slice(0, 5) : [], rep: typeof r.rep === 'string' ? r.rep : '', da: +r.da || 0, lock: !!r.lock, ic: typeof r.ic === 'string' ? r.ic : '', fav: !!r.fav };
           if (s) data.stars[i] = star; else data.stars.push(star);
           delete data.gone[id]; n++;
         }
@@ -157,7 +157,7 @@ async function push() {
   const ops = [];
   for (const s of data.stars) {
     const u = s.u || s.t || 0;
-    if (u > wm) { ops.push([doc(db, ...B, 'stars', s.id), { text: s.text, memo: s.memo, kind: s.kind, mag: s.mag, x: s.x, y: s.y, t: s.t, u, p: s.p || '', o: s.o || 0, pin: !!s.pin, done: !!s.done, due: s.due || '', h: s.h || [], rep: s.rep || '', da: s.da || 0, lock: !!s.lock }]); max = Math.max(max, u); }
+    if (u > wm) { ops.push([doc(db, ...B, 'stars', s.id), { text: s.text, memo: s.memo, kind: s.kind, mag: s.mag, x: s.x, y: s.y, t: s.t, u, p: s.p || '', o: s.o || 0, pin: !!s.pin, done: !!s.done, due: s.due || '', h: s.h || [], rep: s.rep || '', da: s.da || 0, lock: !!s.lock, ic: s.ic || '', fav: !!s.fav }]); max = Math.max(max, u); }
   }
   for (const [id, ts] of Object.entries(data.gone || {})) {
     if (ts > wm) { ops.push([doc(db, ...B, 'stars', id), { del: true, u: ts }]); max = Math.max(max, ts); }
