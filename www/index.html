@@ -82,7 +82,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   </div>
 </header>
 <style>
-body.stealth .acts,body.stealth #tip,body.stealth #timerChip,body.stealth #savedAt,body.stealth #intro,body.stealth #pvBar,body.stealth #galBtn,body.stealth #ttBar,body.stealth #pick,body.stealth #bulk,body.stealth #mini,body.stealth #cmd,body.stealth #mod,body.stealth #list,body.stealth #card,body.stealth #hint,body.stealth #panel,body.stealth #count,body.stealth #labels,body.stealth #fx{display:none!important}
+body.stealth .acts,body.stealth #uni,body.stealth #tip,body.stealth #timerChip,body.stealth #savedAt,body.stealth #intro,body.stealth #pvBar,body.stealth #galBtn,body.stealth #ttBar,body.stealth #pick,body.stealth #bulk,body.stealth #mini,body.stealth #cmd,body.stealth #mod,body.stealth #list,body.stealth #card,body.stealth #hint,body.stealth #panel,body.stealth #count,body.stealth #labels,body.stealth #fx{display:none!important}
 .brand{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:default}
 #pin{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);padding:22px;display:none;flex-direction:column;gap:12px;width:min(300px,calc(100vw - 24px));z-index:9}
 #pin.on{display:flex}
@@ -100,6 +100,7 @@ body.stealth .acts,body.stealth #tip,body.stealth #timerChip,body.stealth #saved
 <div id="tip" class="glass" role="tooltip" hidden></div>
 <div id="timerChip" class="glass" hidden><b id="timerT"></b><button class="btn" id="timerStop" type="button">멈추기</button></div>
 <div id="intro" aria-hidden="true">cosmind</div>
+<div id="uni" hidden><canvas id="uniC" aria-label="우주 보기: 내 은하들"></canvas><div class="uhd glass"><b>우주 보기</b><span>은하를 누르면 들어가고, 끌면 옮겨져요</span><button class="x" id="uniX" type="button" aria-label="닫기">✕</button></div></div>
 <div id="toast" class="glass" role="status"><span id="toastT"></span><button class="btn" id="toastB" hidden></button></div>
 
 <style>
@@ -132,6 +133,7 @@ body.stealth .acts,body.stealth #tip,body.stealth #timerChip,body.stealth #saved
   <div class="in">
     <div class="qrow"><input id="quick" class="tin" placeholder="빠른 메모 · Enter로 바로 심기" aria-label="빠른 메모" maxlength="80" autocomplete="off"><button class="btn" id="micQuick" type="button" aria-label="말로 빠른 메모" title="말로 빠른 메모" hidden>🎤</button></div>
     <input id="q" type="search" placeholder="별 찾기 (제목·메모·#태그) · ↑↓로 이동" aria-label="별 찾기">
+    <label class="ck"><input id="qAll" type="checkbox"> 모든 은하에서 찾기</label>
     <select id="lview" class="tin" aria-label="목록 보기 방식"><option value="tree">나무 (상위·하위)</option><option value="new">최신순</option><option value="name">이름순</option><option value="mag">밝기순</option><option value="due">마감 가까운 순</option><option value="lonely">외톨이 별 (연결 없음)</option><option value="old">한 달 넘게 안 본 별</option><option value="fav">★ 즐겨찾기</option><option value="recent">최근 본 순</option><option value="trash">휴지통 (30일 보관)</option></select>
     <div id="tags" class="tags"></div>
     <div id="items"></div>
@@ -198,6 +200,10 @@ body.stealth .acts,body.stealth #tip,body.stealth #timerChip,body.stealth #saved
   <div class="two" id="toolF"><button class="btn" id="dup" type="button">복제</button><button class="btn" id="split" type="button">메모 줄로 나누기</button></div>
   <div class="two" id="toolF2"><button class="btn" id="foldBtn" type="button">가지 접기</button><button class="btn" id="multiBtn" type="button">여러 별 고르기</button></div>
   <div class="two" id="toolF4"><button class="btn" id="focusT" type="button">⏱ 집중 타이머</button><button class="btn" id="copyLink" type="button">별 주소 복사</button></div>
+  <div class="fl" id="xlF"><span>은하 연결</span><div id="xlList"></div>
+    <button class="btn" id="xlAdd" type="button">＋ 다른 은하 별과 잇기</button>
+    <label class="ck" style="padding:0 2px;gap:8px">포털로 쓰기 <select id="portalSel" class="tin" style="flex:1" aria-label="포털: 이 별로 갈 수 있는 은하"></select></label>
+    <button class="btn pri" id="portalGo" type="button" hidden></button></div>
   <div class="two" id="toolF3"><button class="btn" id="sendBtn" type="button">글로 보내기</button><button class="btn" id="moveGal" type="button">다른 은하로 보내기</button></div>
   <details id="histF" class="hist"><summary id="histS">변경 기록</summary><div id="histL"></div></details>
   <button class="btn" id="del">이 별 지우기</button>
@@ -218,6 +224,16 @@ input[type=checkbox]{width:18px;height:18px;accent-color:#cfe0ff}
 .rows textarea{width:100%;font:13px/1.4 ui-monospace,monospace;background:rgba(255,255,255,.06);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
 .mmh{margin:4px 0 0;font-weight:500;color:var(--ink)}.note{margin:0;font-size:13px;color:var(--mute)}.note:empty{display:none}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#xlList{display:grid;gap:6px}#xlList>div{display:flex;gap:6px}
+#xlList .go{flex:1;display:flex;align-items:center;gap:8px;text-align:left;background:rgba(203,184,255,.07);border:0;border-radius:8px;padding:6px 8px;min-height:36px;overflow:hidden}
+#xlList .go span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#xlList .un{width:36px;border:0;border-radius:8px;background:rgba(255,255,255,.05);color:#ffa0a0}
+#portalGo{background:rgba(203,184,255,.2);border-color:#CBB8FF}
+#uni{position:fixed;inset:0;z-index:9;background:rgba(4,6,14,.94)}#uni[hidden]{display:none}#uniC{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#uni .uhd{position:absolute;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:12px;align-items:center;padding:8px 8px 8px 16px;white-space:nowrap}
+#uni .uhd span{color:var(--mute);font-size:13px}@media(max-width:600px){#uni .uhd span{display:none}}
+body.warp-out #sky,body.warp-out #fx,body.warp-out #labels,body.warp-out #deep{animation:warpOut .42s ease-in forwards}
+body.warp-in #sky,body.warp-in #fx,body.warp-in #labels,body.warp-in #deep{animation:warpIn .5s ease-out}
+@keyframes warpOut{to{transform:scale(1.7);opacity:0;filter:blur(5px)}}@keyframes warpIn{from{transform:scale(.6);opacity:0;filter:blur(4px)}to{transform:none;opacity:1;filter:none}}
 #savedAt{color:var(--mute);font-size:11px;margin-left:6px;opacity:.8}@media(max-width:600px){#savedAt{display:none}}
 .icpick{display:flex;flex-wrap:wrap;gap:2px}.icpick button{border:0;background:none;font-size:18px;width:30px;height:30px;border-radius:6px;padding:0}.icpick button:hover{background:rgba(255,255,255,.1)}
 #favBtn[aria-pressed=true]{color:#FFD76A}
@@ -301,6 +317,7 @@ body[data-theme=mono] #sky,body[data-theme=mono] #fx,body[data-theme=mono] #core
     <div class="two"><button class="btn" id="tCmd" type="button">명령 창 (Ctrl+K)</button><button class="btn" id="tHelp" type="button">단축키 도움말 (?)</button></div>
     <div class="two"><button class="btn" id="tBulk" type="button">글로 별 만들기</button><button class="btn" id="tOutline" type="button">개요 글로 복사</button></div>
     <div class="two"><button class="btn" id="tPhoto" type="button">사진으로 저장</button><button class="btn" id="tTour" type="button">처음 안내 다시 보기</button></div>
+    <div class="two"><button class="btn" id="tUni" type="button">우주 보기 (U)</button><button class="btn" id="tSearchAll" type="button">모든 은하에서 찾기</button></div>
     <div class="two"><button class="btn" id="tHist" type="button">되돌리기 기록</button><button class="btn" id="tNextGal" type="button">다음 은하로</button></div>
     <div class="two"><button class="btn" id="tTrip" type="button">별 여행 시작</button><button class="btn" id="tTime" type="button">시간 여행</button></div>
     <div class="two"><button class="btn" id="tStats" type="button">성장 기록·감정 달력</button><button class="btn" id="tTpl" type="button">틀로 만들기</button></div>
@@ -647,7 +664,10 @@ cv.addEventListener('pointerup',e=>{
     for(const s of data.stars){if(!s._sp||hiddenSet.has(s.id))continue;if(s._sp[0]>=x0&&s._sp[0]<=x1&&s._sp[1]>=y0&&s._sp[1]<=y1){multi.add(s.id);n++}}
     renderBulk();renderList();if(n)toast(`별 ${n}개를 골랐어요`);return}
   const wasTap=down&&!down.moved&&!down.long&&ptrs.size===1&&down.b===0;
-  if(down&&down.dragging){save();rebuildDust();renderCard();$('undo').disabled=false;toast('별을 옮겼어요','되돌리기',()=>{undo();hideToast()})}
+  if(down&&down.dragging){save();rebuildDust();renderCard();$('undo').disabled=false;
+    const D0=down.star,pt=data.stars.find(q=>q.portal&&q.id!==D0&&q._sp&&!hiddenSet.has(q.id)&&Math.hypot(q._sp[0]-e.clientX,q._sp[1]-e.clientY)<24);
+    if(pt&&gal.list.some(g=>g.id===redirect(pt.portal))&&redirect(pt.portal)!==gal.cur){const g=redirect(pt.portal),M=find(D0);toast(`'${M?M.text:''}'${kids(D0).length?' 가지':''}를 '${galName(g)}' 은하로 보낼까요?`,'보내기',()=>{hideToast();moveToGalaxy(g,D0)},true)}
+    else toast('별을 옮겼어요','되돌리기',()=>{undo();hideToast()})}
   if(swipe&&ptrs.size===2&&gal.list.length>1){const dx=swipe.lx-swipe.x,dy=swipe.ly-swipe.y,k=swipe.ld/swipe.d;
     if(Math.abs(dx)>140&&Math.abs(dx)>2.2*Math.abs(dy)&&k>0.85&&k<1.18&&performance.now()-swipe.t<900){vr.px-=dx*2/H;vr.py-=dy*2/H;nextGalaxy(dx<0?1:-1)}}
   if(ptrs.size<=2)swipe=null;
@@ -695,8 +715,9 @@ function flyTo(x,y,zmin){const z=Math.max(vr.z,zmin);const[qx,qy,per]=rotq(x,y,v
 /* 은하 여러 개: 은하마다 저장 이름이 달라요 (첫 은하는 예전 이름 그대로) */
 const GKEY='cosmind-galaxies';
 let gal={list:[{id:'main',n:'내 은하'}],cur:'main',u:0};
-try{const o=JSON.parse(localStorage.getItem(GKEY)||'null');if(o&&Array.isArray(o.list)&&o.list.length)gal={list:o.list.filter(g=>g&&typeof g.id==='string').map(g=>({id:g.id.slice(0,30),n:String(g.n||'은하').slice(0,20)})),cur:String(o.cur||'main'),u:+o.u||0}}catch(e){}
+try{const o=JSON.parse(localStorage.getItem(GKEY)||'null');if(o&&Array.isArray(o.list)&&o.list.length)gal={list:o.list.filter(g=>g&&typeof g.id==='string').map(g=>({id:g.id.slice(0,30),n:String(g.n||'은하').slice(0,20),...(Number.isFinite(+g.x)&&Number.isFinite(+g.y)&&g.x!=null?{x:+g.x,y:+g.y}:{})})),cur:String(o.cur||'main'),u:+o.u||0}}catch(e){}
 if(!gal.list.some(g=>g.id==='main'))gal.list.unshift({id:'main',n:'내 은하'});if(!gal.list.some(g=>g.id===gal.cur))gal.cur='main';
+try{const o=JSON.parse(localStorage.getItem(GKEY)||'null');gal.merged=o&&o.merged&&typeof o.merged==='object'?o.merged:{}}catch(e){gal.merged={}}
 const keyOf=id=>id==='main'?'cosmind-data-v2':'cosmind-data-v2@'+id,bkOf=id=>id==='main'?'cosmind-backup-':'cosmind-bk@'+id+'-';
 const galName=id=>(gal.list.find(g=>g.id===id)||{n:'은하'}).n;
 function saveGal(touch){if(touch)gal.u=Date.now();try{localStorage.setItem(GKEY,JSON.stringify(gal))}catch(e){}if(touch&&window.CosmindCloud)CosmindCloud.changed()}
@@ -727,7 +748,8 @@ function clean(o){
     id:s.id.slice(0,40),text:String(s.text??'').slice(0,80)||'이름 없는 별',memo:String(s.memo??'').slice(0,4000),
     kind:kset.has(s.kind)?s.kind:'thought',pin:!!s.pin,mag:[1,2,3,4,5,6].includes(s.mag)?s.mag:2,
     x:Math.max(-1.2,Math.min(1.2,+s.x||0)),y:Math.max(-1.2,Math.min(1.2,+s.y||0)),t:+s.t||Date.now(),u:+s.u||+s.t||Date.now(),
-    p:typeof s.p==='string'?s.p.slice(0,40):'',o:Number.isFinite(+s.o)?+s.o:0,ic:typeof s.ic==='string'?[...s.ic].slice(0,2).join(''):'',fav:!!s.fav,done:!!s.done,due:/^\d{4}-\d{2}-\d{2}$/.test(s.due||'')?s.due:'',
+    p:typeof s.p==='string'?s.p.slice(0,40):'',o:Number.isFinite(+s.o)?+s.o:0,ic:typeof s.ic==='string'?[...s.ic].slice(0,2).join(''):'',fav:!!s.fav,portal:typeof s.portal==='string'?s.portal.slice(0,30):'',
+    xl:(Array.isArray(s.xl)?s.xl:[]).filter(x=>x&&typeof x.g==='string'&&typeof x.id==='string').slice(0,20).map(x=>({g:x.g.slice(0,30),id:x.id.slice(0,40),n:String(x.n||'').slice(0,80)})),done:!!s.done,due:/^\d{4}-\d{2}-\d{2}$/.test(s.due||'')?s.due:'',
     rep:['d','w','m'].includes(s.rep)?s.rep:'',da:+s.da||0,lock:!!s.lock,
     h:(Array.isArray(s.h)?s.h:[]).filter(x=>x&&typeof x.text==='string').slice(0,5).map(x=>({t:+x.t||0,text:String(x.text).slice(0,80),memo:String(x.memo||'').slice(0,4000)}))}));
   const ids=new Set(stars.map(s=>s.id));
@@ -783,7 +805,7 @@ function setParent(id,np){const s=find(id);if(!s||np===id||(np&&isAnc(id,np)))re
   s.p=np;s.o=nextO(np);if(np)data.links=data.links.filter(l=>!(l.includes(id)&&l.includes(np)));return true}
 // 바뀐 별에 '마지막 수정 시각'을 찍어 두면, 여러 기기 중 더 최근 것을 남길 수 있어요
 if(!data.gone)data.gone={};if(!data.mu)data.mu=0;
-const sigOf=s=>JSON.stringify([s.ic||'',!!s.fav,s.text,s.memo,s.kind,s.mag,Math.round(s.x*1e4),Math.round(s.y*1e4),s.t,s.p||'',s.o||0,!!s.pin,!!s.done,s.due||'',s.rep||'',s.da||0,!!s.lock,(s.h||[]).length,s.h&&s.h[0]?s.h[0].t:0]);
+const sigOf=s=>JSON.stringify([s.portal||'',JSON.stringify(s.xl||[]),s.ic||'',!!s.fav,s.text,s.memo,s.kind,s.mag,Math.round(s.x*1e4),Math.round(s.y*1e4),s.t,s.p||'',s.o||0,!!s.pin,!!s.done,s.due||'',s.rep||'',s.da||0,!!s.lock,(s.h||[]).length,s.h&&s.h[0]?s.h[0].t:0]);
 const metaOf=()=>JSON.stringify([data.center,data.links,data.shape,data.kinds||[],data.cons||[],data.ltypes||[]]);
 let sigs=new Map(),metaSig='';
 function resetSigs(){sigs=new Map(data.stars.map(s=>[s.id,sigOf(s)]));metaSig=metaOf()}
@@ -858,7 +880,7 @@ function render(){
   labBox.textContent='';labs.clear();
   for(const s of data.stars){const el=document.createElement('div');el.className='lab m'+s.mag+(s.done?' done':'');const fd=folds.has(s.id)?subtree(s.id).length:0;
     const lk=s.lock&&!unlocked.has(s.id),ln=lk?subtree(s.id).length:0;
-    const tt=document.createElement('span');tt.className='t';tt.textContent=(cbAid?(allKinds().find(o=>o.k===s.kind)||{n:''}).n+' · ':'')+(lk?'🔒 ':'')+(s.ic?s.ic+' ':'')+(s.fav?'★ ':'')+(s.text||'…')+(fd&&!lk?`  ＋${fd}`:'')+(ln?`  ＋${ln}`:'');el.append(tt);
+    const tt=document.createElement('span');tt.className='t';tt.textContent=(cbAid?(allKinds().find(o=>o.k===s.kind)||{n:''}).n+' · ':'')+(lk?'🔒 ':'')+(s.ic?s.ic+' ':'')+(s.fav?'★ ':'')+(s.portal||(s.xl&&s.xl.length)?'⟡ ':'')+(s.text||'…')+(fd&&!lk?`  ＋${fd}`:'')+(ln?`  ＋${ln}`:'');el.append(tt);
     const dl=[];if(!lk&&s.memo){const m0=s.memo.split('\n').find(x=>x.trim());if(m0)dl.push(m0.trim().slice(0,60))}if(s.due&&!s.done)dl.push('마감 '+dueText(s.due));if(kids(s.id).length)dl.push(`하위 ${kids(s.id).length}`);
     if(dl.length){const d=document.createElement('div');d.className='dt';d.textContent=dl.join(' · ');el.append(d)}labBox.append(el);labs.set(s.id,el)}
   coreTxt.textContent=data.center;labBox.append(coreLab);if(document.activeElement!==$('centerIn'))$('centerIn').value=data.center;
@@ -869,7 +891,8 @@ function render(){
   const n=data.stars.length;
   if(n>lastCount)milestone(n);lastCount=n;
 }
-function renderList(){
+function renderList(){renderList0();appendOther()}
+function renderList0(){
   const q=$('q').value.trim().toLowerCase(),box=$('items');box.textContent='';
   const hits=q?data.stars.filter(s=>!secretSet.has(s.id)&&(s.text.toLowerCase().includes(q)||(!(s.lock&&!unlocked.has(s.id))&&s.memo.toLowerCase().includes(q)))):[];
   found=new Set(hits.map(s=>s.id));
@@ -976,7 +999,7 @@ function renderCard(){
   const card=$('card');document.body.classList.toggle('carding',!!sel);if(!sel){card.classList.remove('on');return}
   const isCore=sel==='core',s=isCore?null:find(sel);if(!isCore&&!s){sel=null;document.body.classList.remove('carding');card.classList.remove('on');return}
   card.classList.add('on');
-  for(const id of['kindF','magF','memoF','linkF','footF','del','doRow','toolF','toolF2','toolF3','toolF4','advRow','icRow'])$(id).hidden=isCore;
+  for(const id of['kindF','magF','memoF','linkF','footF','del','doRow','toolF','toolF2','toolF3','toolF4','advRow','icRow','xlF'])$(id).hidden=isCore;
   if(isCore)$('favBtn').hidden=true;
   if(isCore){$('unlockBr').hidden=true;$('micMemo').hidden=true;$('simBox').hidden=true}
   $('back').hidden=!navBack.some(id=>id==='core'||find(id));if(isCore){$('memoView').hidden=true;$('histF').hidden=true}
@@ -994,7 +1017,8 @@ function renderCard(){
   $('doneCk').checked=!!s.done;if(document.activeElement!==$('dueIn'))$('dueIn').value=s.due||'';
   const lk=s.lock&&!unlocked.has(s.id);$('memoF').hidden=lk;$('unlockBr').hidden=!lk;$('micMemo').hidden=lk||!SR;if(lk){$('memoView').hidden=true;$('histF').hidden=true}
   $('repSel').value=s.rep||'';$('lockCk').checked=!!s.lock;$('moveGal').disabled=gal.list.length<2;if(document.activeElement!==$('ttl'))$('simBox').hidden=true;
-  if(!lk){renderMemo(s);renderHist(s)}const nk=kids(s.id).length;$('foldBtn').disabled=!nk;$('foldBtn').textContent=folds.has(s.id)?`가지 펴기 (${subtree(s.id).length})`:'가지 접기';
+  if(!lk){renderMemo(s);renderHist(s)}
+  renderXL(s);const nk=kids(s.id).length;$('foldBtn').disabled=!nk;$('foldBtn').textContent=folds.has(s.id)?`가지 펴기 (${subtree(s.id).length})`:'가지 접기';
   $('dup').textContent=nk?'가지째 복제':'복제';$('split').disabled=s.memo.split('\n').filter(l=>l.trim()).length<2;
   $('multiBtn').textContent=multiMode?'여러 별 고르기 끝':'여러 별 고르기';$('multiBtn').classList.toggle('on',multiMode);
   if(document.activeElement!==$('magR'))$('magR').value=s.mag;magPreview(s);
@@ -1264,6 +1288,7 @@ addEventListener('keydown',e=>{
   if(e.key==='Escape'&&$('pick').classList.contains('on')){closePick();return}
   if(e.key==='Escape'&&($('cmd').classList.contains('on')||$('mod').classList.contains('on'))){closeCmd();closeMod();return}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!stealth){e.preventDefault();$('cmd').classList.contains('on')?closeCmd():openCmd();return}
+  if(e.key==='Escape'&&!$('uni').hidden){closeUni();return}
   if(e.key==='Escape'&&trip){stopTrip();return}
   if(e.key==='Escape'&&(multi.size||multiMode)&&!inField){clearMulti();return}
   if(e.key==='Escape'){if(linkFrom||planting){linkFrom=null;planting=false;syncModes();renderCard()}else if(!inField)deselect();else e.target.blur();return}
@@ -1278,6 +1303,7 @@ addEventListener('keydown',e=>{
   if(!stealth&&k==='h'&&!mod){e.preventDefault();hideNow();return}
   if(!stealth&&k==='l'){e.preventDefault();cycleLines();return}
   if(!stealth&&k==='f'){e.preventDefault();toggleFocus();return}
+  if(!stealth&&k==='u'&&!mod){e.preventDefault();$('uni').hidden?openUni():closeUni();return}
   if(!stealth&&e.key==='?'){e.preventDefault();openHelp();return}
   if(!stealth&&e.altKey&&e.key==='ArrowLeft'){e.preventDefault();goBack();return}
   if(!stealth&&e.key==='Tab'&&!e.shiftKey&&sel){e.preventDefault();if(sel==='core')plantAt(...autoSpot());else addChild();return}
@@ -1295,7 +1321,7 @@ addEventListener('keydown',e=>{
 const NATIVE=window.CosmindNative&&CosmindNative.isApp?CosmindNative:null;
 function setStealth(on){
   stealth=on;document.body.classList.toggle('stealth',on);LS('cosmind-stealth',on?'1':'0');document.title=on?(LS('cosmind-title')||'Galaxy'):'Cosmind';
-  if(on&&decoy)leaveDecoy();
+  if(on&&decoy)leaveDecoy();if(on&&$('uni'))$('uni').hidden=true;
   if(on&&(unlocked.size||timeCut!=null||trip)){unlocked.clear();timeCut=null;$('ttBar').hidden=true;stopTrip(true);render()}
   if(on){sel=null;linkFrom=null;planting=false;renderCard();syncModes();hideToast();$('list').open=false;$('panel').open=false;mouse=null}
 }
@@ -1561,6 +1587,7 @@ const CMDS=()=>[['새 별 심기','',()=>plantAt(...autoSpot())],['하위 별 �
   ['단축키 도움말','?',openHelp],['처음 안내 다시 보기','',()=>openTour(0)],['숨기기','H',hideNow],['되돌리기','Ctrl+Z',undo],['다시하기','Ctrl+Y',redo],
   ...SHAPES.map(o=>[`은하 모양: ${o.n}`,'',()=>{if(data.shape!==o.k)commit(()=>{data.shape=o.k})}]),
   ...gal.list.filter(g=>g.id!==gal.cur).map(g=>[`은하로 가기: ${g.n}`,'',()=>switchGalaxy(g.id)]),['은하 목록·새 은하','',openGalaxies],
+  ['우주 보기','U',openUni],['모든 은하에서 찾기','',()=>$('tSearchAll').click()],['다른 은하 별과 잇기','',()=>$('xlAdd').click(),()=>find(sel)&&gal.list.length>1],
   ['되돌리기 기록','',openHist],['다음 은하로','두 손가락 밀기',()=>nextGalaxy(1)],['이전 은하로','',()=>nextGalaxy(-1)],['집중 타이머 시작','',()=>$('focusT').click(),()=>find(sel)],['목록: 즐겨찾기','',()=>setLview('fav')],['목록: 최근 본 순','',()=>setLview('recent')],
   ...Object.keys(ARRN).map(k=>[`자동 정렬: ${ARRN[k]}`,'',()=>{$('arrMode').value=k;saveView();arrange(k,'')}]),
   ['별 여행 시작','',startTrip],['시간 여행','',openTime],['성장 기록·감정 달력','',openStats],['틀로 만들기','',openTpl],
@@ -1603,31 +1630,38 @@ function switchGalaxy(id,quiet){if(decoy)return toast('지금은 은하를 바�
   if(window.CosmindCloud&&CosmindCloud.switchGalaxy)CosmindCloud.switchGalaxy(id);if(!quiet)toast(`'${galName(id)}' 은하로 왔어요`)}
 function openGalaxies(){openMod('내 은하들',b=>{
   for(const g of gal.list){const r=el('div',{className:'kbar'});const cur=g.id===gal.cur;
-    const go=el('button',{type:'button',className:'btn'+(cur?' on':''),textContent:(cur?'✓ ':'')+g.n,style:'flex:1;text-align:left'});go.onclick=()=>{closeMod();switchGalaxy(g.id)};
+    const go=el('button',{type:'button',className:'btn'+(cur?' on':''),textContent:(cur?'✓ ':'')+g.n,style:'flex:1;text-align:left'});go.onclick=()=>{closeMod();if(g.id!==gal.cur)warp(()=>switchGalaxy(g.id))};
     const rn=el('button',{type:'button',className:'btn',textContent:'이름'});rn.onclick=()=>{const inp=el('input',{className:'tin',value:g.n,maxLength:20});r.replaceChildren(inp);inp.focus();
       const fin=()=>{const v=inp.value.trim();if(v&&v!==g.n){g.n=v.slice(0,20);saveGal(true);galUI()}openGalaxies()};inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)inp.blur()});inp.addEventListener('blur',fin,{once:true})};
     r.append(go,rn);
+    if(g.id!=='main'&&g.id!==gal.cur){let arm2=0;const mg=el('button',{type:'button',className:'btn',textContent:'합치기',title:`'${g.n}' 은하를 지금 은하에 합쳐요`});
+      mg.onclick=()=>{if(Date.now()-arm2>3000){arm2=Date.now();mg.textContent='한 번 더';toast(`'${g.n}' 은하를 '${galName(gal.cur)}'에 합치려면 한 번 더 누르세요`);return}closeMod();mergeGal(g.id)};r.append(mg)}
     if(g.id!=='main'){let arm=0;const del=el('button',{type:'button',className:'btn',textContent:'지우기'});del.onclick=()=>{if(Date.now()-arm>3000){arm=Date.now();del.textContent='한 번 더';return}
       if(gal.cur===g.id)switchGalaxy('main',true);gal.list=gal.list.filter(x=>x.id!==g.id);saveGal(true);try{localStorage.removeItem(keyOf(g.id));for(const k of Object.keys(localStorage))if(k.startsWith(bkOf(g.id)))localStorage.removeItem(k)}catch(e){}
       galUI();openGalaxies();toast(`'${g.n}' 은하를 지웠어요`)};r.append(del)}
     b.append(r)}
   const inp=el('input',{className:'tin',placeholder:'새 은하 이름 (예: 회사, 공부)',maxLength:20});const add=el('button',{type:'button',className:'btn pri',textContent:'새 은하 만들기'});
   add.onclick=()=>newGalaxy(inp.value);inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)add.click()});
-  b.append(el('p',{className:'note',textContent:'은하마다 별·가운데 주제·은하 모양이 따로예요. 로그인하면 은하 목록도 다른 기기와 맞춰져요.'}),inp,add)})}
+  b.append(el('button',{type:'button',className:'btn',textContent:'🌌 우주 보기',onclick:()=>openUni()}),el('p',{className:'note',textContent:'은하마다 별·가운데 주제·은하 모양이 따로예요. 로그인하면 은하 목록도 다른 기기와 맞춰져요. 합치기: 고른 은하의 별을 지금 은하의 새 가지로 옮겨요.'}),inp,add)})}
 function newGalaxy(n){n=(n||'').trim().slice(0,20);if(!n)return toast('새 은하 이름을 써 주세요');if(gal.list.length>=20)return toast('은하는 20개까지 만들 수 있어요');
   const id='g'+uid();gal.list.push({id,n});saveGal(true);closeMod();switchGalaxy(id,true);data.center=n;coreTxt.textContent=n;save();render();galUI();toast(`'${n}' 은하를 만들었어요. 첫 별을 심어 보세요`)}
 $('galBtn').onclick=openGalaxies;$('galOpen').onclick=()=>{$('panel').open=false;openGalaxies()};$('galNew').onclick=()=>{$('panel').open=false;openGalaxies();setTimeout(()=>{const i=$('modB').querySelector('input[placeholder^="새 은하"]');if(i)i.focus()},60)};
 $('moveGal').onclick=()=>{const S=find(sel);if(!S)return;const src=[S,...subtree(S.id)];
   openMod('다른 은하로 보내기',b=>{b.append(el('p',{textContent:`'${S.text}'${src.length>1?` 가지(별 ${src.length}개)`:''}를 어느 은하로 보낼까요? 이 은하에서는 빠지고, 보낸 은하에 그대로 들어가요.`}));
-    for(const g of gal.list){if(g.id===gal.cur)continue;b.append(el('button',{type:'button',className:'btn',textContent:g.n,onclick:()=>{
-      let T=null;try{T=clean(JSON.parse(localStorage.getItem(keyOf(g.id))||'null'))}catch(e){}T=T||{center:g.n,stars:[],links:[],shape:'six',kinds:[],cons:[],gone:{},mu:0};
-      const ids=new Set(src.map(x=>x.id)),now=Date.now();
-      for(const o of src){const c={...o,u:now};delete c._sp;if(o===S)c.p='';if(!T.kinds.some(k=>k.k===c.kind)&&!KINDS.some(k=>k.k===c.kind)){const k=(data.kinds||[]).find(k=>k.k===c.kind);if(k&&T.kinds.length<11)T.kinds.push({...k});else c.kind='thought'}
-        T.stars=T.stars.filter(x=>x.id!==c.id);T.stars.push(c);if(T.gone)delete T.gone[c.id]}
-      for(const l of data.links)if(ids.has(l[0])&&ids.has(l[1]))T.links.push(l);T.mu=now;
-      try{localStorage.setItem(keyOf(g.id),JSON.stringify(T))}catch(e){return toast('저장 공간이 부족해서 보내지 못했어요')}
-      commit(()=>{data.stars=data.stars.filter(x=>!ids.has(x.id));data.links=data.links.filter(l=>!ids.has(l[0])&&!ids.has(l[1]))});
-      closeMod();deselect();toast(`'${g.n}' 은하로 보냈어요`,'가 보기',()=>{hideToast();switchGalaxy(g.id)})}}))}})};
+    for(const g of gal.list){if(g.id===gal.cur)continue;b.append(el('button',{type:'button',className:'btn',textContent:g.n,onclick:()=>{closeMod();moveToGalaxy(g.id,S.id)}}))}})};
+function moveToGalaxy(gid,rootId){if(decoy)return;const S=find(rootId);if(!S||gid===gal.cur)return;const src=[S,...subtree(S.id)],ids=new Set(src.map(x=>x.id)),now=Date.now(),from=gal.cur,gname=galName(gid);
+  const cross=data.links.filter(l=>ids.has(l[0])!==ids.has(l[1])); // 남는 별과 이어진 관련선 → 은하 연결로
+  const ok=writeGal(gid,T=>{for(const o of src){const c={...o,u:now};delete c._sp;if(o===S)c.p='';
+      if(!T.kinds.some(k=>k.k===c.kind)&&!KINDS.some(k=>k.k===c.kind)){const k=(data.kinds||[]).find(k=>k.k===c.kind);if(k&&T.kinds.length<11)T.kinds.push({...k});else c.kind='thought'}
+      c.xl=(c.xl||[]).filter(x=>{if(redirect(x.g)!==gid)return true;const o2=T.stars.find(t=>t.id===x.id);if(o2){T.links.push([c.id,x.id]);o2.xl=(o2.xl||[]).filter(y=>!(redirect(y.g)===from&&y.id===c.id));o2.u=now}return false});
+      for(const l of cross){const mine=ids.has(l[0])?l[0]:l[1],other=mine===l[0]?l[1]:l[0];if(mine===c.id){const R=find(other);if(R)c.xl.push({g:from,id:other,n:R.text.slice(0,80)})}}
+      T.stars=T.stars.filter(x=>x.id!==c.id);T.stars.push(c);if(T.gone)delete T.gone[c.id]}
+    for(const l of data.links)if(ids.has(l[0])&&ids.has(l[1]))T.links.push(l);T.mu=now});
+  if(!ok)return;
+  for(const o of src)for(const x of o.xl||[]){const g=redirect(x.g);if(g===gid||g===from)continue;writeGal(g,T=>{const t=T.stars.find(q=>q.id===x.id);if(!t)return false;for(const y of t.xl||[])if(redirect(y.g)===from&&y.id===o.id)y.g=gid;t.u=now})}
+  commit(()=>{for(const l of cross){const mine=ids.has(l[0])?l[0]:l[1],other=mine===l[0]?l[1]:l[0],R=find(other),M=find(mine);if(R&&M&&(R.xl||[]).length<20)R.xl=[...(R.xl||[]),{g:gid,id:mine,n:M.text.slice(0,80)}]}
+    data.stars=data.stars.filter(x=>!ids.has(x.id));data.links=data.links.filter(l=>!ids.has(l[0])&&!ids.has(l[1]))});
+  deselect();toast(`'${gname}' 은하로 보냈어요`+(cross.length?` · 이어져 있던 관련선 ${cross.length}개는 은하 연결로 바뀌었어요`:''),'가 보기',()=>{hideToast();jumpTo(gid,S.id)})}
 galUI();
 // --- 숨김 강화 ---
 let lastAct=Date.now();for(const ev of['pointerdown','keydown','wheel','touchstart'])addEventListener(ev,()=>{lastAct=Date.now()},{passive:true,capture:true});
@@ -1913,11 +1947,114 @@ $('timerStop').onclick=()=>{focusTimer=null;LS('cosmind-timer',null);tickFocus()
 try{const t=JSON.parse(LS('cosmind-timer')||'null');if(t&&t.end)focusTimer=t}catch(e){}
 setInterval(tickFocus,1000);tickFocus();
 // 은하 넘기기
-function nextGalaxy(dir){if(gal.list.length<2)return toast('은하가 하나뿐이에요. 내 은하 ▾에서 새 은하를 만들어 보세요');const i=gal.list.findIndex(g=>g.id===gal.cur),n=gal.list.length;switchGalaxy(gal.list[((i+dir)%n+n)%n].id)}
+function nextGalaxy(dir){if(gal.list.length<2)return toast('은하가 하나뿐이에요. 내 은하 ▾에서 새 은하를 만들어 보세요');const i=gal.list.findIndex(g=>g.id===gal.cur),n=gal.list.length,to=gal.list[((i+dir)%n+n)%n].id;warp(()=>switchGalaxy(to))}
 $('tNextGal').onclick=()=>{$('panel').open=false;nextGalaxy(1)};
 // 시작 연출
 if(introOn&&!stealth&&!reduce){const it=$('intro');it.classList.add('go');setTimeout(()=>it.remove(),2000)}else $('intro').remove();
 setInterval(tipTick,120);
+/* ===== 7차: 은하끼리 연결 ===== */
+function redirect(g){let n=0;const m=gal.merged||{};while(g&&m[g]&&n++<10)g=m[g];return g}
+const gcache=new Map();
+function galData(id){id=redirect(id);if(id===gal.cur)return decoy?realData:data;const raw=localStorage.getItem(keyOf(id));if(!raw)return null;const c=gcache.get(id);if(c&&c.raw===raw)return c.d;
+  let d=null;try{d=clean(JSON.parse(raw))}catch(e){}gcache.set(id,{raw,d});return d}
+function writeGal(id,fn){id=redirect(id);if(id===gal.cur){let r;commit(()=>{r=fn(data)});return r!==false}
+  const cur0=galData(id);const T=cur0?JSON.parse(JSON.stringify(cur0)):{center:galName(id),stars:[],links:[],shape:'six',kinds:[],cons:[],gone:{},mu:0};if(!T.gone)T.gone={};
+  if(fn(T)===false)return false;try{localStorage.setItem(keyOf(id),JSON.stringify(T));return true}catch(e){toast('저장 공간이 부족해요');return false}}
+async function ensureGal(id){id=redirect(id);if(galData(id))return true;if(!window.CosmindCloud||!CosmindCloud.fetchGalaxy||!CosmindCloud.user)return false;
+  const r=await CosmindCloud.fetchGalaxy(id);if(!r)return false;const d=clean({center:r.center||galName(id),stars:r.stars,links:r.links,shape:r.shape,kinds:r.kinds,cons:r.cons,ltypes:r.ltypes,mu:r.mu});if(!d)return false;
+  d.gone={};try{localStorage.setItem(keyOf(id),JSON.stringify(d))}catch(e){return false}return true}
+function galPos(id){const g=gal.list.find(x=>x.id===id);if(g&&Number.isFinite(g.x)&&Number.isFinite(g.y))return[g.x,g.y];const i=Math.max(0,gal.list.findIndex(x=>x.id===id)),n=Math.max(1,gal.list.length),a=-Math.PI/2+i/n*6.2832;return n<2?[0.5,0.5]:[0.5+Math.cos(a)*0.32,0.5+Math.sin(a)*0.3]}
+function warp(fn){if(reduce||stealth){fn();return}document.body.classList.add('warp-out');setTimeout(()=>{fn();document.body.classList.remove('warp-out');document.body.classList.add('warp-in');setTimeout(()=>document.body.classList.remove('warp-in'),520)},420)}
+function jumpTo(g,id){if(decoy)return toast('지금은 다른 은하로 갈 수 없어요');g=redirect(g);if(!gal.list.some(x=>x.id===g))return toast('지운 은하예요');
+  if(g===gal.cur){if(id&&find(id))select(id,true);else if(id)toast('그 별을 찾을 수 없어요');return}
+  warp(()=>{switchGalaxy(g,true);setTimeout(()=>{if(!id)return toast(`'${galName(g)}' 은하로 왔어요`);if(find(id)){if(secretSet.has(id))return toast('잠긴 가지 안의 별이에요');select(id,true)}else toast('그 별을 아직 못 찾았어요. 맞추는 중이면 잠시 뒤 다시 눌러 보세요')},380)})}
+const secretIn=(D,s)=>{const m=new Map(D.stars.map(q=>[q.id,q]));let c=s,n=0;while(c&&n++<1000){if(c!==s&&c.lock)return true;c=c.p?m.get(c.p):null}return false};
+// 카드: 은하 연결
+function renderXL(s){const box=$('xlList');box.textContent='';const ps=$('portalSel');ps.textContent='';ps.append(el('option',{value:'',textContent:'없음'}));
+  for(const g of gal.list)if(g.id!==gal.cur)ps.append(el('option',{value:g.id,textContent:g.n}));const pv=s.portal?redirect(s.portal):'';ps.value=pv&&pv!==gal.cur&&gal.list.some(g=>g.id===pv)?pv:'';
+  const pg=$('portalGo');pg.hidden=!ps.value;if(ps.value)pg.textContent=`⟡ '${galName(ps.value)}' 은하로 가기`;$('xlAdd').disabled=gal.list.length<2||decoy;ps.disabled=gal.list.length<2||decoy;
+  const L=s.xl||[];if(!L.length){box.append(el('p',{className:'note',textContent:gal.list.length<2?'은하가 둘 이상이면 다른 은하의 별과 이을 수 있어요.':'아직 다른 은하와 이어진 별이 없어요.'}));return}
+  for(const x of L){const g=redirect(x.g),alive=gal.list.some(q=>q.id===g),D=alive?galData(g):null,T=D?D.stars.find(t=>t.id===x.id):null,gone=!alive||(D&&!T);
+    const go=el('button',{type:'button',className:'go',title:'그 별로 가기',onclick:()=>jumpTo(g,x.id)}),dot=el('i',{className:'dot'});dot.style.background=T?(KC[T.kind]||'#F4F6FB'):'#5a6178';
+    go.append(dot,el('span',{textContent:`${alive?galName(g):'지운 은하'} › ${T?T.text:x.n}${gone?' (사라짐)':''}`}));if(gone)go.style.opacity='.55';
+    const un=el('button',{type:'button',className:'un',textContent:'✕',title:'은하 연결 끊기',onclick:()=>unlinkX(s.id,g,x.id)});un.setAttribute('aria-label','은하 연결 끊기');
+    const row=el('div');row.append(go,un);box.append(row)}}
+$('portalSel').onchange=e=>{const s=find(sel);if(!s)return;const v=e.target.value;commit(()=>{s.portal=v});toast(v?`이제 이 별은 '${galName(v)}' 은하로 가는 포털이에요. 다른 별을 끌어다 놓으면 그 은하로 보낼 수 있어요`:'포털을 껐어요')};
+$('portalGo').onclick=()=>{const s=find(sel);if(s&&s.portal)jumpTo(s.portal,'')};
+function linkX(aId,g,t){const S=find(aId);if(!S||decoy)return;if((S.xl||[]).some(x=>redirect(x.g)===g&&x.id===t.id))return toast('이미 이어져 있어요');
+  if((S.xl||[]).length>=20)return toast('한 별의 은하 연결은 20개까지예요');
+  commit(()=>{S.xl=[...(S.xl||[]),{g,id:t.id,n:t.text.slice(0,80)}]});
+  writeGal(g,T=>{const o=T.stars.find(x=>x.id===t.id);if(!o)return false;o.xl=(o.xl||[]).filter(x=>!(redirect(x.g)===gal.cur&&x.id===S.id));o.xl.push({g:gal.cur,id:S.id,n:S.text.slice(0,80)});o.u=Date.now()});
+  vib();toast(`'${galName(g)}' 은하의 '${t.text}'와(과) 이었어요. 그 별에도 자동으로 보여요`)}
+function unlinkX(aId,g,tid){const S=find(aId);if(!S)return;commit(()=>{S.xl=(S.xl||[]).filter(x=>!(redirect(x.g)===g&&x.id===tid))});
+  if(gal.list.some(q=>q.id===g))writeGal(g,T=>{const o=T.stars.find(x=>x.id===tid);if(!o)return false;o.xl=(o.xl||[]).filter(x=>!(redirect(x.g)===gal.cur&&x.id===aId));o.u=Date.now()});toast('은하 연결을 끊었어요')}
+$('xlAdd').onclick=()=>{const S=find(sel);if(!S||decoy)return;
+  const pickGal=()=>openMod('다른 은하 별과 잇기',b=>{b.append(el('p',{textContent:`'${S.text}'와(과) 이을 별이 있는 은하를 골라 주세요.`}));
+    for(const g of gal.list){if(g.id===gal.cur)continue;b.append(el('button',{type:'button',className:'btn',style:'text-align:left',textContent:g.n,onclick:()=>pickStar(g)}))}});
+  const pickStar=async g=>{if(!galData(g.id)){openMod('불러오는 중',b=>b.append(el('p',{textContent:`'${g.n}' 은하의 별 목록을 불러오고 있어요…`})));const ok=await ensureGal(g.id);
+      if(!ok)return openMod('불러오지 못했어요',b=>b.append(el('p',{textContent:`'${g.n}' 은하를 이 기기에서 한 번 열거나, 로그인한 뒤 다시 해 주세요.`})))}
+    const D=galData(g.id);openMod(`'${g.n}' 은하의 별`,b=>{const inp=el('input',{className:'tin',placeholder:'별 이름 몇 글자',autocomplete:'off'}),L=el('div',{style:'display:grid;gap:4px;max-height:46vh;overflow:auto'});
+      const draw=()=>{L.textContent='';const q=inp.value.trim().toLowerCase();const list=D.stars.filter(t=>!t.lock&&!secretIn(D,t)&&(!q||t.text.toLowerCase().includes(q))).sort((a,c)=>c.t-a.t).slice(0,40);
+        if(!list.length)return L.append(el('p',{className:'empty',textContent:'맞는 별이 없어요'}));
+        for(const t of list){const linked=(S.xl||[]).some(x=>redirect(x.g)===g.id&&x.id===t.id);L.append(el('button',{type:'button',className:'btn',style:'text-align:left',textContent:(t.ic?t.ic+' ':'')+t.text+(linked?' ✓':''),disabled:linked,onclick:()=>{closeMod();linkX(S.id,g.id,t)}}))}};
+      inp.addEventListener('input',draw);b.append(inp,L,el('button',{type:'button',className:'btn',textContent:'← 은하 다시 고르기',onclick:pickGal}));draw()})};
+  if(gal.list.length===2)pickStar(gal.list.find(g=>g.id!==gal.cur));else pickGal()};
+// 모든 은하에서 찾기
+$('qAll').checked=LS('cosmind-qall')==='1';$('qAll').onchange=e=>{LS('cosmind-qall',e.target.checked?'1':null);renderList()};
+$('tSearchAll').onclick=()=>{$('panel').open=false;$('qAll').checked=true;LS('cosmind-qall','1');$('list').open=true;setTimeout(()=>$('q').focus(),40);renderList()};
+function appendOther(){const q=$('q').value.trim().toLowerCase();if(!q||!$('qAll').checked||decoy||gal.list.length<2)return;const box=$('items');
+  box.append(el('p',{className:'lh',textContent:'다른 은하'}));let n=0;const miss=[];
+  for(const g of gal.list){if(g.id===gal.cur)continue;const D=galData(g.id);if(!D){miss.push(g);continue}
+    for(const s0 of D.stars){if(n>=40)break;if(s0.lock&&!(s0.text.toLowerCase().includes(q)))continue;if(secretIn(D,s0))continue;
+      if(!(s0.text.toLowerCase().includes(q)||(!s0.lock&&s0.memo.toLowerCase().includes(q))))continue;n++;
+      const r=el('div',{className:'ti'}),go=el('button',{type:'button',className:'go',onclick:()=>jumpTo(g.id,s0.id)}),i=el('i');i.style.background=KC[s0.kind]||'#F4F6FB';i.style.color=i.style.background;
+      go.append(i,el('span',{textContent:`${g.n} › ${(s0.ic?s0.ic+' ':'')+s0.text}`}));r.append(go);box.append(r)}}
+  if(!n)box.append(el('p',{className:'empty',textContent:'다른 은하에는 찾는 별이 없어요'}));
+  if(miss.length){const b=el('button',{type:'button',className:'btn',textContent:`이 기기에 아직 없는 은하 ${miss.length}개도 불러와서 찾기`});
+    b.onclick=async()=>{b.disabled=true;b.textContent='불러오는 중…';let ok=0;for(const g of miss)if(await ensureGal(g.id))ok++;if(!ok)toast('로그인해야 불러올 수 있어요');renderList()};box.append(b)}}
+// 우주 보기
+const uniHit=new Map();let uniDrag=null;
+function openUni(){if(decoy)return toast('지금은 쓸 수 없어요');closeMod();closeCmd();$('panel').open=false;$('uni').hidden=false;drawUni()}
+function closeUni(){$('uni').hidden=true;uniDrag=null}
+function uniLinks(){const cnt=new Map(),pk=(a,b)=>a<b?a+'|'+b:b+'|'+a;
+  for(const g of gal.list){const D=galData(g.id);if(!D)continue;for(const s0 of D.stars){for(const x of s0.xl||[]){const t=redirect(x.g);if(t!==g.id){const k=pk(g.id,t);cnt.set(k,(cnt.get(k)||0)+0.5)}}
+    if(s0.portal){const t=redirect(s0.portal);if(t!==g.id){const k=pk(g.id,t);cnt.set(k,(cnt.get(k)||0)+1)}}}}return cnt}
+function uniGeo(){const w=innerWidth,h=innerHeight,S=Math.min(w,h*1.15)*0.82;return{w,h,S,ox:(w-S)/2,oy:(h-S*0.86)/2+24}}
+function drawUni(){const c=$('uniC'),x=c.getContext('2d'),{w,h,S,ox,oy}=uniGeo();c.width=w*dpr;c.height=h*dpr;x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);
+  const R=rng(77);for(let i=0;i<220;i++){x.fillStyle=`rgba(220,228,255,${0.15+R()*0.4})`;x.fillRect(R()*w,R()*h,R()*1.5,R()*1.5)}
+  const P0=id=>{const p=galPos(id);return[ox+p[0]*S,oy+p[1]*S*0.86]};x.textAlign='center';uniHit.clear();
+  for(const[k,n]of uniLinks()){const[a,b]=k.split('|');if(!gal.list.some(g=>g.id===a)||!gal.list.some(g=>g.id===b))continue;const A=P0(a),B=P0(b);
+    x.strokeStyle='rgba(203,184,255,.55)';x.setLineDash([3,6]);x.lineWidth=1.4;x.beginPath();x.moveTo(A[0],A[1]);x.lineTo(B[0],B[1]);x.stroke();x.setLineDash([]);
+    const mx=(A[0]+B[0])/2,my=(A[1]+B[1])/2,t=String(Math.ceil(n));x.font='12px sans-serif';const tw=x.measureText(t).width+14;x.fillStyle='rgba(14,12,30,.9)';x.fillRect(mx-tw/2,my-9,tw,18);x.fillStyle='#E6DDFF';x.fillText(t,mx,my+4)}
+  for(const g of gal.list){const[cx,cy]=P0(g.id),D=galData(g.id),n=D?D.stars.length:null,rr=Math.max(26,Math.min(62,22+Math.sqrt(n||4)*5.5)),Rg=rng(hash(g.id)),arms=2+(hash(g.id)%2),rot=Rg()*6.28;
+    x.globalCompositeOperation='lighter';const gr=x.createRadialGradient(cx,cy,0,cx,cy,rr);gr.addColorStop(0,'rgba(255,240,215,.6)');gr.addColorStop(.22,'rgba(200,214,255,.14)');gr.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gr;x.fillRect(cx-rr,cy-rr,rr*2,rr*2);
+    for(let i=0;i<280;i++){const t=Rg(),arm=i%arms,th=t*6.5+arm*6.2832/arms+rot,r=rr*(0.08+0.92*t);x.fillStyle=`rgba(${Rg()<.3?'157,189,255':'244,246,251'},${0.2+Rg()*0.55})`;
+      x.fillRect(cx+Math.cos(th)*r+(Rg()-.5)*rr*0.12,cy+Math.sin(th)*r*0.62+(Rg()-.5)*rr*0.1,1.3,1.3)}
+    x.globalCompositeOperation='source-over';
+    if(g.id===gal.cur){x.strokeStyle='rgba(255,215,140,.85)';x.lineWidth=1.5;x.beginPath();x.ellipse(cx,cy,rr+9,(rr+9)*0.7,0,0,6.2832);x.stroke()}
+    x.fillStyle='#eef2fb';x.font='500 14px sans-serif';x.fillText(g.n,cx,cy+rr*0.62+22);x.font='12px sans-serif';x.fillStyle='rgba(185,194,220,.9)';x.fillText((g.id===gal.cur?'지금 은하 · ':'')+(n==null?'이 기기에서 아직 안 열어 봄':`별 ${n}개`),cx,cy+rr*0.62+38);
+    uniHit.set(g.id,[cx,cy,rr+10])}x.textAlign='start'}
+const uniAt=(px,py)=>{let best=null,bd=1e9;for(const[id,[cx,cy,r]]of uniHit){const d=Math.hypot(px-cx,py-cy);if(d<r&&d<bd){bd=d;best=id}}return best};
+$('uniC').addEventListener('pointerdown',e=>{const id=uniAt(e.clientX,e.clientY);if(!id)return;uniDrag={id,x:e.clientX,y:e.clientY,moved:false};try{$('uniC').setPointerCapture(e.pointerId)}catch(x){}});
+$('uniC').addEventListener('pointermove',e=>{if(!uniDrag)return;if(!uniDrag.moved&&Math.hypot(e.clientX-uniDrag.x,e.clientY-uniDrag.y)<7)return;uniDrag.moved=true;
+  const{S,ox,oy}=uniGeo(),g=gal.list.find(q=>q.id===uniDrag.id);if(!g)return;for(const q of gal.list)if(!Number.isFinite(q.x)){const p=galPos(q.id);q.x=p[0];q.y=p[1]}
+  g.x=Math.max(0.06,Math.min(0.94,(e.clientX-ox)/S));g.y=Math.max(0.06,Math.min(0.94,(e.clientY-oy)/(S*0.86)));drawUni()});
+$('uniC').addEventListener('pointerup',()=>{const d=uniDrag;uniDrag=null;if(!d)return;if(d.moved){saveGal(true);return}closeUni();if(d.id!==gal.cur)warp(()=>switchGalaxy(d.id))});
+$('uniX').onclick=closeUni;$('tUni').onclick=openUni;addEventListener('resize',()=>{if(!$('uni').hidden)drawUni()});
+// 은하 합치기
+async function mergeGal(src){if(decoy||src===gal.cur||src==='main')return;if(!galData(src)&&!(await ensureGal(src)))return toast('그 은하 자료를 불러오지 못했어요. 한 번 열거나 로그인한 뒤 다시 해 주세요');
+  const T=galData(src);if(!T)return;const name=galName(src),[rx,ry]=autoSpot(),root={id:uid(),text:name,memo:`'${name}' 은하를 합친 가지`,kind:'thought',mag:1,x:rx,y:ry,t:Date.now(),p:'',o:nextO('')};let n=0;
+  commit(()=>{data.stars.push(root);const ids=new Set(data.stars.map(q=>q.id)),tids=new Set(T.stars.map(q=>q.id));if(!data.cons)data.cons=[];if(!data.ltypes)data.ltypes=[];
+    for(const k of T.kinds||[])if(!data.kinds.some(q=>q.k===k.k)&&data.kinds.length<11)data.kinds.push({...k});
+    for(const t of T.ltypes||[])if(!data.ltypes.some(q=>q.k===t.k)&&data.ltypes.length<8)data.ltypes.push({...t});
+    for(const o of T.stars){if(ids.has(o.id))continue;const c={...o,u:Date.now()};delete c._sp;c.x=Math.max(-1.2,Math.min(1.2,rx+o.x*0.35));c.y=Math.max(-1.2,Math.min(1.2,ry+o.y*0.35));
+      if(!c.p||!tids.has(c.p))c.p=root.id;if(!KINDS.some(k=>k.k===c.kind)&&!data.kinds.some(k=>k.k===c.kind))c.kind='thought';if(c.portal&&redirect(c.portal)===gal.cur)c.portal='';
+      c.xl=(c.xl||[]).filter(x=>{if(redirect(x.g)!==gal.cur)return true;if(find(x.id))data.links.push([c.id,x.id]);return false});data.stars.push(c);n++}
+    for(const q of data.stars){if(q.xl)q.xl=q.xl.filter(x=>redirect(x.g)!==src);if(q.portal&&redirect(q.portal)===src)q.portal=''}
+    for(const l of T.links||[])if(find(l[0])&&find(l[1]))data.links.push(l);for(const c of T.cons||[])data.cons.push(c);
+    const seen=new Set();data.links=data.links.filter(l=>{const k=[l[0],l[1]].sort().join('|');if(seen.has(k)||l[0]===l[1])return false;seen.add(k);return true})});
+  gal.merged={...(gal.merged||{}),[src]:gal.cur};gal.list=gal.list.filter(g=>g.id!==src);saveGal(true);galUI();
+  toast(`'${name}' 은하의 별 ${n}개를 '${name}' 가지로 합쳤어요. (원래 자료는 이 기기에 보관해 둬요)`,'보기',()=>{hideToast();select(root.id,true)})}
 
 /* 조절판 */
 const bind=(id,fn)=>{const el=$(id);const run=()=>fn(el.value);el.addEventListener('input',run);run()};
@@ -2069,6 +2206,19 @@ function drawFx(ns){
   for(const s of data.stars){if(!s._sp||hiddenSet.has(s.id))continue;const k=kids(s.id);if(!k.length)continue;let tot=0,dn=0;for(const c of k)if(c.kind==='todo'||c.done){tot++;if(c.done)dn++}if(!tot)continue;
     const r=MSIZE[s.mag]*0.45+8;fc.lineWidth=2;fc.strokeStyle='rgba(255,255,255,.12)';fc.beginPath();fc.arc(s._sp[0],s._sp[1],r,0,6.2832);fc.stroke();
     if(dn){fc.strokeStyle=dn===tot?'#7EF0D4':'#FFC98A';fc.beginPath();fc.arc(s._sp[0],s._sp[1],r,-Math.PI/2,-Math.PI/2+6.2832*dn/tot);fc.stroke()}}
+  // 포털 별 고리
+  for(const q of data.stars){if(!q.portal||!q._sp||hiddenSet.has(q.id))continue;const r=MSIZE[q.mag]*0.45+9,a0=-ns*0.6;fc.strokeStyle='rgba(203,184,255,.6)';fc.lineWidth=1.2;fc.setLineDash([3,4]);
+    fc.beginPath();fc.arc(q._sp[0],q._sp[1],r,a0,a0+6.2832);fc.stroke();fc.setLineDash([])}
+  // 다른 은하와의 연결: 고른 별에서 화면 가장자리로
+  if(sel&&sel!=='core'){const S=byId.get(sel);if(S&&S._sp&&!hiddenSet.has(sel)&&((S.xl&&S.xl.length)||S.portal)){const grp=new Map();
+    for(const x of S.xl||[]){const g=redirect(x.g);if(!grp.has(g))grp.set(g,[]);grp.get(g).push(x.n)}if(S.portal){const g=redirect(S.portal);if(!grp.has(g))grp.set(g,[])}
+    const me=galPos(gal.cur);fc.font='12px sans-serif';
+    for(const[g,names]of grp){if(g===gal.cur)continue;const p=galPos(g);let a=Math.atan2(p[1]-me[1],p[0]-me[0]);if(!isFinite(a)||(p[0]===me[0]&&p[1]===me[1]))a=(hash(g)%628)/100;
+      const dx=Math.cos(a),dy=Math.sin(a),m=36;let tm=1e9;if(dx>1e-6)tm=Math.min(tm,(W-m-S._sp[0])/dx);if(dx<-1e-6)tm=Math.min(tm,(m-S._sp[0])/dx);if(dy>1e-6)tm=Math.min(tm,(H-m-S._sp[1])/dy);if(dy<-1e-6)tm=Math.min(tm,(m-S._sp[1])/dy);
+      if(!(tm>40))continue;const ex=S._sp[0]+dx*tm,ey=S._sp[1]+dy*tm;fc.setLineDash([2,6]);fc.strokeStyle='rgba(203,184,255,.75)';fc.lineWidth=1.2;fc.beginPath();fc.moveTo(S._sp[0]+dx*16,S._sp[1]+dy*16);fc.lineTo(ex,ey);fc.stroke();fc.setLineDash([]);
+      if(!reduce){const k=(ns*0.5)%1,fx0=S._sp[0]+dx*(16+(tm-16)*k),fy0=S._sp[1]+dy*(16+(tm-16)*k),gg=fc.createRadialGradient(fx0,fy0,0,fx0,fy0,5);gg.addColorStop(0,'rgba(235,225,255,.95)');gg.addColorStop(1,'rgba(235,225,255,0)');fc.fillStyle=gg;fc.fillRect(fx0-5,fy0-5,10,10)}
+      const tx=`→ ${gal.list.some(q=>q.id===g)?galName(g):'지운 은하'}${names.length?' · '+names[0].slice(0,14)+(names.length>1?` 외 ${names.length-1}`:''):' (포털)'}`,w=fc.measureText(tx).width+14;
+      const lx=Math.max(8,Math.min(W-w-8,ex-w/2)),ly=Math.max(8,Math.min(H-26,ey-10));fc.fillStyle='rgba(14,12,30,.85)';fc.strokeStyle='rgba(203,184,255,.6)';fc.beginPath();fc.rect(lx,ly,w,20);fc.fill();fc.stroke();fc.fillStyle='#E6DDFF';fc.fillText(tx,lx+7,ly+14)}}}
   // 궤도 링
   if(orbitOn&&sel&&sel!=='core'&&!reduce){const S=byId.get(sel);if(S&&S._sp&&!hiddenSet.has(sel)){const r=MSIZE[S.mag]*0.5+14,a0=ns*0.8;fc.lineWidth=1.2;
     fc.strokeStyle='rgba(220,232,255,.55)';fc.beginPath();fc.arc(S._sp[0],S._sp[1],r,a0,a0+1.6);fc.stroke();fc.beginPath();fc.arc(S._sp[0],S._sp[1],r,a0+Math.PI,a0+Math.PI+1.6);fc.stroke();
@@ -2111,7 +2261,8 @@ const CosmindApp={get data(){return decoy?realData:data},get galaxyId(){return g
   applyRemote(fn){if(decoy){if(fn(realData))try{localStorage.setItem(KEY,JSON.stringify(realData))}catch(e){}return}
     const n=fn(data);if(!n)return;resetSigs();store();lastCount=data.stars.length;render()},
   applyGalaxies(r){if(!r||!(+r.u>gal.u))return;let L;try{L=JSON.parse(r.list)}catch(e){return}if(!Array.isArray(L))return;
-    gal.list=L.filter(g=>g&&typeof g.id==='string').map(g=>({id:g.id.slice(0,30),n:String(g.n||'은하').slice(0,20)}));if(!gal.list.some(g=>g.id==='main'))gal.list.unshift({id:'main',n:'내 은하'});
+    gal.list=L.filter(g=>g&&typeof g.id==='string').map(g=>({id:g.id.slice(0,30),n:String(g.n||'은하').slice(0,20),...(Number.isFinite(+g.x)&&Number.isFinite(+g.y)&&g.x!=null?{x:+g.x,y:+g.y}:{})}));if(!gal.list.some(g=>g.id==='main'))gal.list.unshift({id:'main',n:'내 은하'});
+    try{const m=JSON.parse(r.merged||'{}');if(m&&typeof m==='object')gal.merged=m}catch(e){}
     gal.u=+r.u;saveGal(false);if(!gal.list.some(g=>g.id===gal.cur))switchGalaxy('main',true);galUI()}};
 function cloudUI(state,text,user){
   syncState=state;$('syncMsg').textContent=text||'';
